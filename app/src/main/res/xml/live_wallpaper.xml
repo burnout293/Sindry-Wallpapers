@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/wallpaper_description"
+    android:settingsActivity="io.github.burnout293.wallpapers.MainActivity"
+    android:thumbnail="@drawable/thumb_aurora_boreale" />

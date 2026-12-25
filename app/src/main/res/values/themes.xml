@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Wallpapers" parent="android:Theme.Material.NoActionBar">
+        <!-- Black until the first picture: the studio opens on the wallpaper itself. -->
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

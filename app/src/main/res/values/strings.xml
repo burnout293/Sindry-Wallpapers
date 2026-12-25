@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sindry Wallpapers</string>
+    <string name="wallpaper_description">Tes vidéos, GIF, images et scènes animées en fond d’écran.</string>
+    <string name="share_target">Mettre en fond d’écran</string>
+
+    <!-- Studio -->
+    <string name="set_wallpaper">Mettre en fond d’écran</string>
+    <string name="in_place">En place</string>
+    <string name="adjust">Régler</string>
+    <string name="add">Ajouter</string>
+    <string name="library">Bibliothèque</string>
+    <string name="settings">Paramètres</string>
+    <string name="more_actions">Autres actions</string>
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="done">Terminé</string>
+    <string name="cancel">Annuler</string>
+    <string name="rename">Renommer</string>
+    <string name="delete">Supprimer</string>
+    <string name="delete_question">Supprimer « %1$s » ?</string>
+    <string name="delete_explanation">Le fond est retiré de l’application. Le fichier d’origine, dans ta galerie, n’est pas touché.</string>
+    <string name="name_label">Nom</string>
+    <string name="save">Enregistrer</string>
+    <string name="show_controls">Afficher les commandes</string>
+    <string name="hide_controls">Masquer les commandes</string>
+
+    <string name="scene_rain">Pluie sur vitre</string>
+    <string name="scene_aurora">Aurore</string>
+    <string name="kind_scene">Scène animée</string>
+    <string name="kind_gif">GIF de %1$s, %2$d × %3$d</string>
+    <string name="kind_image">Image, %1$d × %2$d</string>
+    <string name="kind_video">Vidéo de %1$s, %2$d × %3$d</string>
+    <string name="unplayable">Ce téléphone ne sait pas lire cette vidéo : seule une image fixe s’affiche.</string>
+
+    <string name="no_live_wallpaper">Ce téléphone ne propose pas de fonds d’écran animés.</string>
+    <string name="applied">Fond d’écran changé</string>
+
+    <!-- Add -->
+    <string name="add_title">Ajouter un fond</string>
+    <string name="add_gallery">Depuis la galerie</string>
+    <string name="add_gallery_hint">Vidéos, GIF et photos</string>
+    <string name="add_files">Depuis les fichiers</string>
+    <string name="add_files_hint">Téléchargements, carte SD, stockage en ligne</string>
+    <string name="add_link">Depuis un lien</string>
+    <string name="add_link_hint">Adresse directe d’un fichier</string>
+    <string name="link_title">Télécharger depuis un lien</string>
+    <string name="link_label">Adresse du fichier</string>
+    <string name="link_hint">L’adresse doit mener au fichier lui-même (.mp4, .webm, .gif, .jpg…), pas à une page web.</string>
+    <string name="link_invalid">Cette adresse n’est pas valable.</string>
+    <string name="download">Télécharger</string>
+    <string name="cancel_import">Annuler l’import de %1$s</string>
+
+    <string name="error_not_media">« %1$s » n’est ni une vidéo, ni un GIF, ni une image.</string>
+    <string name="error_web_page">Ce lien mène à une page web. Il faut l’adresse du fichier lui-même.</string>
+    <string name="error_unreadable">« %1$s » est illisible ou d’un format que ce téléphone ne connaît pas.</string>
+    <string name="error_no_space">Pas assez de place sur le téléphone pour « %1$s ».</string>
+    <string name="error_network">Téléchargement interrompu. Vérifie la connexion, puis réessaie.</string>
+    <string name="error_refused">Le site refuse de donner ce fichier.</string>
+
+    <!-- Adjustments -->
+    <string name="tab_frame">Cadrage</string>
+    <string name="tab_look">Image</string>
+    <string name="tab_playback">Lecture</string>
+    <string name="tab_scene">Scène</string>
+    <string name="reset">Tout remettre à zéro</string>
+    <string name="fit_fill">Remplir</string>
+    <string name="fit_contain">Tout voir</string>
+    <string name="drag_hint">Déplace l’image avec un doigt, zoome avec deux.</string>
+    <string name="zoom">Zoom</string>
+    <string name="rotate">Pivoter</string>
+    <string name="mirror">Miroir</string>
+    <string name="recenter">Recentrer</string>
+    <string name="brightness">Luminosité</string>
+    <string name="contrast">Contraste</string>
+    <string name="saturation">Saturation</string>
+    <string name="speed">Vitesse</string>
+    <string name="volume">Volume</string>
+    <string name="volume_none">Cette vidéo n’a pas de son.</string>
+    <string name="volume_off">Muet</string>
+    <string name="trim">Extrait</string>
+    <string name="trim_value">De %1$s à %2$s</string>
+    <string name="trim_start_later">Commencer 1 s plus tard</string>
+    <string name="trim_start_earlier">Commencer 1 s plus tôt</string>
+    <string name="trim_end_later">Finir 1 s plus tard</string>
+    <string name="trim_end_earlier">Finir 1 s plus tôt</string>
+    <string name="colors">Couleurs</string>
+    <string name="palette_boreale">Boréale</string>
+    <string name="palette_braise">Braise</string>
+    <string name="palette_lagon">Lagon</string>
+    <string name="palette_crepuscule">Crépuscule</string>
+    <string name="rain_amount">Pluie</string>
+    <string name="aurora_amount">Intensité</string>
+    <string name="percent">%1$d %%</string>
+    <string name="percent_signed">%1$+d %%</string>
+    <string name="times">× %1$s</string>
+
+    <!-- Settings -->
+    <string name="battery_title">Quand la batterie est faible</string>
+    <string name="battery_explanation">S’applique sous le seuil choisi, ou dès que l’économie d’énergie est active.</string>
+    <string name="battery_freeze">Figer l’image</string>
+    <string name="battery_freeze_hint">Consommation presque nulle. L’animation repart seule.</string>
+    <string name="battery_slow">Ralentir</string>
+    <string name="battery_slow_hint">15 images par seconde.</string>
+    <string name="battery_ignore">Ne rien changer</string>
+    <string name="battery_threshold">Seuil</string>
+    <string name="fps_title">Fluidité</string>
+    <string name="fps_explanation">Moins d’images par seconde économise la batterie.</string>
+    <string name="fps_value">%1$d images/s</string>
+    <string name="double_tap_title">Double appui sur l’écran d’accueil</string>
+    <string name="double_tap_next">Passer au fond suivant</string>
+    <string name="double_tap_pause">Mettre en pause ou relancer</string>
+    <string name="double_tap_nothing">Ne rien faire</string>
+    <string name="double_tap_hint">Appuie sur un endroit sans icône. Si ton téléphone éteint l’écran au double appui, désactive ce geste dans ses réglages d’écran d’accueil.</string>
+    <string name="lock_title">Écran de verrouillage</string>
+    <string name="lock_explanation">C’est Android qui propose « Accueil » ou « Accueil et verrouillage » au moment de mettre le fond. Certaines marques n’autorisent que l’accueil.</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_storage">Fonds importés : %1$s</string>
+    <string name="about_private">Aucun compte, aucune publicité, aucune mesure d’audience. Internet ne sert qu’à télécharger les liens que tu colles.</string>
+    <string name="about_licences">Composants : AndroidX et Media3 (Apache 2.0), Kotlin (Apache 2.0), décodeur GIF de Glide (MIT, Apache 2.0), icônes Lucide (ISC), police Archivo (OFL 1.1).</string>
+</resources>

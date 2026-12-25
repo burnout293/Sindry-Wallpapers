@@ -1,0 +1,118 @@
+# Sindry Wallpapers
+
+Des vidéos, des GIF, des images et des scènes animées en fond d'écran, sur n'importe quel
+téléphone Android 8.0 ou plus récent. Tout se passe sur le téléphone : aucun PC, aucun compte,
+aucune publicité.
+
+*Le nom est provisoire. L'application n'est liée ni à Wallpaper Engine, ni aux autres projets
+Sindry.*
+
+<p>
+  <img src="docs/accueil-pluie.webp" width="24%" alt="Écran d'accueil avec la scène Pluie sur vitre">
+  <img src="docs/accueil-aurore.webp" width="24%" alt="Écran d'accueil avec la scène Aurore">
+  <img src="docs/studio.webp" width="24%" alt="Écran principal de l'application">
+  <img src="docs/scene.webp" width="24%" alt="Réglages d'une scène">
+</p>
+
+## Ce qu'elle fait
+
+| | |
+|---|---|
+| **Vidéos** | MP4, WebM, MKV… en boucle : vitesse, volume (muet par défaut), extrait à garder |
+| **GIF et images** | GIF animés, JPEG, PNG, WebP, HEIC et AVIF selon le téléphone |
+| **Scènes animées** | *Pluie sur vitre* et *Aurore*, calculées en direct, quatre palettes chacune |
+| **Cadrage** | remplir ou tout voir, zoom, déplacement au doigt, rotation, miroir |
+| **Image** | luminosité, contraste, saturation |
+| **Import** | galerie, fichiers, bouton « Partager » d'une autre application, lien direct |
+| **Double appui** sur l'accueil | fond suivant, pause, ou rien |
+| **Batterie faible** | figer, ralentir ou ne rien changer, sous un seuil réglable |
+
+Le fond se met en pause dès qu'il n'est plus visible, et rend le décodeur vidéo aux autres
+applications au bout de 8 secondes.
+
+## Installer
+
+1. Télécharge le fichier `.apk` depuis la page **Releases**, sur le téléphone.
+2. Ouvre-le. Android demande une fois d'autoriser l'installation depuis cette source.
+3. Dans l'application, choisis un fond, puis **Mettre en fond d'écran**. Android affiche son
+   propre aperçu : c'est là qu'on choisit « Accueil » ou « Accueil et verrouillage ».
+
+Ensuite, changer de fond dans l'application suffit : Android ne redemande rien.
+
+### Selon le téléphone
+
+- **Écran de verrouillage** : Android laisse chaque marque décider. Certaines, surtout avant
+  Android 14, n'autorisent les fonds animés que sur l'accueil.
+- **Double appui** : si le téléphone éteint l'écran au double appui (réglage courant chez
+  Samsung), désactive ce geste dans les réglages de l'écran d'accueil.
+- **Xiaomi, Oppo, Vivo, Huawei…** : si le fond redevient fixe tout seul, retire l'application
+  des restrictions de batterie (*Paramètres > Applications > Sindry Wallpapers > Batterie*).
+
+## Limites connues
+
+- Les fichiers importés sont **copiés** dans l'application : ils prennent de la place, mais le
+  fond survit à la suppression de l'original.
+- Le téléchargement par lien veut l'adresse **du fichier**. Une page YouTube, par exemple, n'en
+  est pas une.
+- Un WebP animé s'affiche comme une image fixe.
+- Limiter les images par seconde allège l'affichage, pas le décodage de la vidéo. Pour
+  économiser vraiment la batterie, une vidéo en 1080p à 30 images/s suffit.
+
+## Prévu ensuite
+
+- Playlists et changement automatique (au déverrouillage, toutes les X minutes, chaque jour)
+- Un fond différent pour l'accueil et le verrouillage
+- D'autres scènes
+
+## Construire
+
+Il faut un JDK 17 ou plus récent et le SDK Android (Android Studio l'installe).
+
+```bash
+./gradlew assembleDebug          # APK d'essai, dans app/build/outputs/apk/debug/
+./gradlew testDebugUnitTest      # tests unitaires
+./gradlew lintDebug              # analyse statique
+```
+
+### Publier une version
+
+Android n'accepte une mise à jour que si elle est signée avec **la même clé** que la version
+installée. Garde donc précieusement le fichier de clé et son mot de passe : perdus, ils obligent
+chacun à désinstaller l'application.
+
+- **Sur ta machine** : copie la clé à la racine et décris-la dans `keystore.properties` (ces deux
+  fichiers sont ignorés par git), puis `./gradlew assembleRelease`.
+
+  ```properties
+  storeFile=release.jks
+  storePassword=…
+  keyAlias=…
+  keyPassword=…
+  ```
+
+- **Sur GitHub** : enregistre les secrets `KEYSTORE_BASE64` (`base64 -w0 release.jks`),
+  `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD` dans *Settings > Secrets and variables >
+  Actions*, puis pousse une étiquette : `git tag v0.1.0 && git push origin v0.1.0`.
+
+## Le code
+
+| Fichier | Rôle |
+|---|---|
+| `engine/LiveWallpaperService.kt` | le fond d'écran vu par Android : visibilité, gestes, batterie, couleurs |
+| `engine/WallpaperRenderer.kt` | le fil de rendu OpenGL, commun au fond d'écran et à l'aperçu |
+| `engine/VideoSource.kt`, `Sources.kt` | les sources : vidéo (Media3), GIF, image, scène |
+| `engine/Compositor.kt`, `FrameMath.kt` | couleurs, vidéo HDR vers écran standard, cadrage |
+| `res/raw/scene_*.frag` | les scènes, en GLSL |
+| `data/` | bibliothèque (un fichier JSON), import, reconnaissance des formats |
+| `ui/Studio.kt` | l'écran principal ; panneaux et pages à côté |
+
+**Changer le nom** : `app_name` dans `res/values/strings.xml`. Garde l'identifiant
+`io.github.burnout293.wallpapers` dans `app/build.gradle.kts` : pour Android, un autre
+identifiant est une autre application.
+
+**Ajouter une scène** : un shader dans `res/raw/`, son identifiant dans `Library.SCENES`, son
+choix dans `SceneSource`, son titre et ses vignettes.
+
+## Licence
+
+[MIT](LICENSE). Composants tiers : [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
