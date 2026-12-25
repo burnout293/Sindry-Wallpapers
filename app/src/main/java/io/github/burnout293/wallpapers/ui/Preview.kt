@@ -28,6 +28,7 @@ fun LivePreview(
     maxFps: Int,
     visible: Boolean,
     onUnplayable: (String) -> Unit,
+    backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
@@ -65,7 +66,7 @@ fun LivePreview(
                         return true
                     }
 
-                    override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+                    override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = backdrop.onFrame(this@apply)
                 }
             }
         },

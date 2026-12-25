@@ -58,12 +58,16 @@ enum class LowBatteryAction { FREEZE, SLOW, IGNORE }
 
 enum class DoubleTap { NEXT, PAUSE, NOTHING }
 
+/** The three appearances shared by the Sindry apps. */
+enum class LookStyle { GLASS, INK, WALLPAPER }
+
 @Serializable
 data class Settings(
     val lowBatteryAction: LowBatteryAction = LowBatteryAction.FREEZE,
     val lowBatteryPercent: Int = 15,
     val maxFps: Int = 30,
     val doubleTap: DoubleTap = DoubleTap.NEXT,
+    val look: LookStyle = LookStyle.GLASS,
 )
 
 @Serializable

@@ -26,6 +26,7 @@ Sindry.*
 | **Import** | galerie, fichiers, bouton « Partager » d'une autre application, lien direct |
 | **Double appui** sur l'accueil | fond suivant, pause, ou rien |
 | **Batterie faible** | figer, ralentir ou ne rien changer, sous un seuil réglable |
+| **Apparence** | verre flouté, encre ou couleurs du fond, comme dans Sindry Launcher |
 
 Le fond se met en pause dès qu'il n'est plus visible, et rend le décodeur vidéo aux autres
 applications au bout de 8 secondes.
@@ -105,6 +106,8 @@ chacun à désinstaller l'application.
 | `res/raw/scene_*.frag` | les scènes, en GLSL |
 | `data/` | bibliothèque (un fichier JSON), import, reconnaissance des formats |
 | `ui/Studio.kt` | l'écran principal ; panneaux et pages à côté |
+| `ui/Look.kt`, `Theme.kt`, `Controls.kt` | le style commun aux applications Sindry : couleurs, textes, boutons |
+| `ui/Backdrop.kt` | le verre : une copie minuscule et floutée de l'aperçu, posée derrière les panneaux |
 
 **Changer le nom** : `app_name` dans `res/values/strings.xml`. Garde l'identifiant
 `io.github.burnout293.wallpapers` dans `app/build.gradle.kts` : pour Android, un autre

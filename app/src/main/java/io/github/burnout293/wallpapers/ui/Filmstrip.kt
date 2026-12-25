@@ -3,7 +3,6 @@ package io.github.burnout293.wallpapers.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,16 +12,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +64,7 @@ fun Filmstrip(
     LazyRow(
         modifier = modifier.fillMaxWidth().height(CELL_HEIGHT + FRAME_EDGE * 2),
         state = list,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = MARGIN),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item(key = "add") { AddCell(onAdd) }
@@ -86,12 +82,12 @@ private fun FilmCell(store: LibraryStore, wallpaper: Wallpaper, selected: Boolea
     Box(
         modifier
             .fillMaxHeight()
-            .trimFrame(amount)
+            .trimFrame(LocalLook.current, amount)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = title }
             .padding(horizontal = HANDLE_WIDTH * amount, vertical = FRAME_EDGE),
     ) {
-        Thumbnail(store, wallpaper, Modifier.size(CELL_WIDTH, CELL_HEIGHT).clip(MaterialTheme.shapes.extraSmall))
+        Thumbnail(store, wallpaper, Modifier.size(CELL_WIDTH, CELL_HEIGHT).clip(PICTURE_SHAPE))
     }
 }
 
@@ -101,14 +97,14 @@ private fun AddCell(onClick: () -> Unit) {
         Modifier
             .padding(vertical = FRAME_EDGE)
             .size(CELL_WIDTH + 8.dp, CELL_HEIGHT)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall)
+            .clip(PICTURE_SHAPE)
+            .background(LocalLook.current.card)
             .clickable(role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
-        Text(stringResource(R.string.add), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        Glyph(R.drawable.ic_add, null)
+        Text(stringResource(R.string.add), style = Type.caption)
     }
 }
 
@@ -119,14 +115,14 @@ private fun JobCell(job: ImportJob, onCancel: () -> Unit) {
         Modifier
             .padding(vertical = FRAME_EDGE)
             .size(CELL_WIDTH, CELL_HEIGHT)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(Ink)
+            .clip(PICTURE_SHAPE)
+            .background(LocalLook.current.card)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onCancel)
             .semantics { contentDescription = label },
     ) {
         // The cell fills up as the file arrives.
         val progress by animateFloatAsState(job.progress ?: 0f, label = "import")
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(progress).background(Marker.copy(alpha = 0.35f)))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(progress).background(LocalLook.current.accent.copy(alpha = 0.35f)))
         Column(
             Modifier.fillMaxSize().padding(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -137,10 +133,10 @@ private fun JobCell(job: ImportJob, onCancel: () -> Unit) {
             } else {
                 Text(
                     stringResource(R.string.percent, (job.progress * 100).roundToInt()),
-                    style = MaterialTheme.typography.labelMedium, color = Color.White,
+                    style = Type.caption,
                 )
             }
-            Icon(painterResource(R.drawable.ic_close), null, Modifier.width(16.dp), tint = Color.White)
+            Glyph(R.drawable.ic_close, null, size = 16.dp)
         }
     }
 }

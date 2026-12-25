@@ -1,29 +1,25 @@
 package io.github.burnout293.wallpapers.ui
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -55,40 +50,16 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun AddPanel(onGallery: () -> Unit, onFiles: () -> Unit, onLink: () -> Unit, onClose: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        PanelHeader(stringResource(R.string.add_title), onClose)
-        AddRow(R.drawable.ic_gallery, R.string.add_gallery, R.string.add_gallery_hint, onGallery)
-        AddRow(R.drawable.ic_folder, R.string.add_files, R.string.add_files_hint, onFiles)
-        AddRow(R.drawable.ic_link, R.string.add_link, R.string.add_link_hint, onLink)
-    }
-}
-
-@Composable
-private fun AddRow(@DrawableRes icon: Int, @StringRes title: Int, @StringRes hint: Int, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
-        Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().padding(horizontal = MARGIN)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.add_title), Modifier.weight(1f), style = Type.heading)
+            GlyphButton(R.drawable.ic_close, stringResource(R.string.close), onClick = onClose)
         }
-    }
-}
-
-@Composable
-private fun PanelHeader(title: String, onClose: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-        IconButton(onClose) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), tint = MaterialTheme.colorScheme.onSurface)
-        }
+        ListLine(R.drawable.ic_gallery, stringResource(R.string.add_gallery), stringResource(R.string.add_gallery_hint), onGallery)
+        HorizontalDivider(color = LocalLook.current.rule)
+        ListLine(R.drawable.ic_folder, stringResource(R.string.add_files), stringResource(R.string.add_files_hint), onFiles)
+        HorizontalDivider(color = LocalLook.current.rule)
+        ListLine(R.drawable.ic_link, stringResource(R.string.add_link), stringResource(R.string.add_link_hint), onLink)
     }
 }
 
@@ -117,23 +88,21 @@ fun AdjustPanel(
     val tab = tabs[index.coerceIn(tabs.indices)]
 
     Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(Modifier.weight(1f).selectableGroup()) {
-                tabs.forEachIndexed { i, item -> TabLabel(stringResource(item.title), item == tab) { index = i } }
+        Row(Modifier.fillMaxWidth().padding(start = MARGIN, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                tabs.forEachIndexed { i, item -> Chip(stringResource(item.title), item == tab, Role.Tab) { index = i } }
             }
-            TextButton(onDone) {
-                Text(stringResource(R.string.done), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-            }
+            PlainButton(stringResource(R.string.done), onClick = onDone)
         }
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 296.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = MARGIN, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val a = wallpaper.adjustments
@@ -148,29 +117,14 @@ fun AdjustPanel(
 }
 
 @Composable
-private fun TabLabel(text: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier
-            .clip(MaterialTheme.shapes.small)
-            .selectable(selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = if (selected) colors.onSurface else colors.onSurfaceVariant, maxLines = 1)
-        Box(Modifier.padding(top = 4.dp).size(22.dp, 4.dp).background(if (selected) Marker else Color.Transparent, MaterialTheme.shapes.extraSmall))
-    }
-}
-
-@Composable
 private fun FrameTab(wallpaper: Wallpaper, onChange: ((Adjustments) -> Adjustments) -> Unit) {
     val a = wallpaper.adjustments
     val isScene = wallpaper.kind == Kind.SCENE
     if (!isScene) {
-        Segments(
+        Choices(
             listOf(Fit.FILL to stringResource(R.string.fit_fill), Fit.CONTAIN to stringResource(R.string.fit_contain)),
-            a.fit, onSelect = { fit -> onChange { it.copy(fit = fit) } },
-        )
+            a.fit,
+        ) { fit -> onChange { it.copy(fit = fit) } }
     }
     LabeledSlider(
         stringResource(R.string.zoom),
@@ -190,7 +144,7 @@ private fun FrameTab(wallpaper: Wallpaper, onChange: ((Adjustments) -> Adjustmen
             onChange { it.copy(panX = 0f, panY = 0f, zoom = 1f) }
         }
     }
-    Text(stringResource(R.string.drag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.drag_hint), style = Type.small, color = LocalLook.current.dim)
 }
 
 @Composable
@@ -198,11 +152,9 @@ private fun LookTab(a: Adjustments, onChange: ((Adjustments) -> Adjustments) -> 
     SignedSlider(R.string.brightness, a.brightness) { value -> onChange { it.copy(brightness = value) } }
     SignedSlider(R.string.contrast, a.contrast) { value -> onChange { it.copy(contrast = value) } }
     SignedSlider(R.string.saturation, a.saturation) { value -> onChange { it.copy(saturation = value) } }
-    TextButton(
-        { onChange { it.copy(brightness = 0f, contrast = 0f, saturation = 0f) } },
-        contentPadding = PaddingValues(vertical = 8.dp),
-    ) {
-        Text(stringResource(R.string.reset), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    // Its text, not its edge, lines up with the sliders.
+    PlainButton(stringResource(R.string.reset), Modifier.offset(x = (-10).dp)) {
+        onChange { it.copy(brightness = 0f, contrast = 0f, saturation = 0f) }
     }
 }
 
@@ -237,7 +189,7 @@ private fun PlaybackTab(store: LibraryStore, wallpaper: Wallpaper, onChange: ((A
             wallpaper.adjustments.volume, 0f..1f, { volume -> onChange { it.copy(volume = volume) } },
         )
     } else {
-        Text(stringResource(R.string.volume_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.volume_none), style = Type.small, color = LocalLook.current.dim)
     }
 }
 
@@ -252,14 +204,15 @@ private fun SpeedSlider(speed: Float, onChange: ((Adjustments) -> Adjustments) -
 @Composable
 private fun SceneTab(wallpaper: Wallpaper, onChange: ((Adjustments) -> Adjustments) -> Unit) {
     val a = wallpaper.adjustments
-    Text(stringResource(R.string.colors), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    val look = LocalLook.current
+    Text(stringResource(R.string.colors), style = Type.smallStrong)
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Palette.entries.forEach { palette ->
             val selected = palette == a.palette
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(PICTURE_SHAPE)
                     .selectable(selected, role = Role.RadioButton) { onChange { it.copy(palette = palette) } }
                     .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -270,12 +223,12 @@ private fun SceneTab(wallpaper: Wallpaper, onChange: ((Adjustments) -> Adjustmen
                     Modifier
                         .fillMaxWidth()
                         .height(44.dp)
-                        .background(Brush.horizontalGradient(tones), MaterialTheme.shapes.small)
-                        .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.small) else Modifier),
+                        .then(if (selected) Modifier.border(2.dp, look.accent, PICTURE_SHAPE).padding(4.dp) else Modifier)
+                        .background(Brush.horizontalGradient(tones), RoundedCornerShape(if (selected) 6.dp else 10.dp)),
                 )
                 Text(
-                    stringResource(palette.title), style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(palette.title), style = Type.caption,
+                    color = if (selected) Color.White else look.dim,
                 )
             }
         }

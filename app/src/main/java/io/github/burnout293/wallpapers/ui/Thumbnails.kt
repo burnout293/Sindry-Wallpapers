@@ -51,7 +51,7 @@ fun Thumbnail(store: LibraryStore, wallpaper: Wallpaper, modifier: Modifier = Mo
         }
     }
     when (val ready = picture) {
-        null -> Box(modifier.background(Ink))
+        null -> Box(modifier.background(LocalLook.current.sheet))
         else -> Image(ready, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
     }
 }

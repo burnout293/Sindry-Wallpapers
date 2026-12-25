@@ -96,6 +96,10 @@
     <string name="times">× %1$s</string>
 
     <!-- Settings -->
+    <string name="look">Apparence</string>
+    <string name="style_glass">Verre flouté</string>
+    <string name="style_ink">Encre</string>
+    <string name="style_wallpaper">Couleurs du fond</string>
     <string name="battery_title">Quand la batterie est faible</string>
     <string name="battery_explanation">S’applique sous le seuil choisi, ou dès que l’économie d’énergie est active.</string>
     <string name="battery_freeze">Figer l’image</string>

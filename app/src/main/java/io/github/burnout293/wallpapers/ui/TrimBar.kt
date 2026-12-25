@@ -4,13 +4,12 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +60,7 @@ fun trimmed(start: Long, end: Long, duration: Long): Pair<Long, Long> {
     return safeStart to if (safeEnd >= duration) 0 else safeEnd
 }
 
-/** The video laid flat, with the extract that loops inside the yellow frame. [onTrim] returns the start it kept. */
+/** The video laid flat, with the extract that loops inside the frame. [onTrim] returns the start it kept. */
 @Composable
 fun TrimBar(store: LibraryStore, wallpaper: Wallpaper, onTrim: suspend (startMs: Long, endMs: Long) -> Long) {
     val scope = rememberCoroutineScope()
@@ -96,13 +95,13 @@ fun TrimBar(store: LibraryStore, wallpaper: Wallpaper, onTrim: suspend (startMs:
         CustomAccessibilityAction(stringResource(R.string.trim_end_later)) { nudge(0, 1000) },
         CustomAccessibilityAction(stringResource(R.string.trim_end_earlier)) { nudge(0, -1000) },
     )
-    val shade = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-    val empty = MaterialTheme.colorScheme.surfaceContainerHighest
+    val look = LocalLook.current
+    val shade = Color(0xFF080B14).copy(alpha = 0.7f)
 
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text(value, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = Type.smallStrong)
+            Text(value, style = Type.small, color = look.dim)
         }
         androidx.compose.foundation.layout.Box(
             Modifier
@@ -145,7 +144,7 @@ fun TrimBar(store: LibraryStore, wallpaper: Wallpaper, onTrim: suspend (startMs:
                     val edge = FRAME_EDGE.toPx()
                     val length = size.width - 2 * inset
                     val cell = length / PICTURES
-                    drawRect(empty, Offset(inset, edge), Size(length, size.height - 2 * edge))
+                    drawRect(look.card, Offset(inset, edge), Size(length, size.height - 2 * edge))
                     pictures.forEachIndexed { i, picture -> drawCropped(picture, inset + i * cell, edge, cell, size.height - 2 * edge) }
 
                     val from = inset + start / duration.toFloat() * length
@@ -154,12 +153,12 @@ fun TrimBar(store: LibraryStore, wallpaper: Wallpaper, onTrim: suspend (startMs:
                     drawRect(shade, Offset(to, edge), Size(inset + length - to, size.height - 2 * edge))
 
                     val corner = CornerRadius(5.dp.toPx())
-                    drawRect(Marker, Offset(from - 1, 0f), Size(to - from + 2, edge))
-                    drawRect(Marker, Offset(from - 1, size.height - edge), Size(to - from + 2, edge))
-                    drawRoundRect(Marker, Offset(from - inset, 0f), Size(inset, size.height), corner)
-                    drawRoundRect(Marker, Offset(to, 0f), Size(inset, size.height), corner)
-                    drawNotch(from - inset / 2)
-                    drawNotch(to + inset / 2)
+                    drawRect(look.accent, Offset(from - 1, 0f), Size(to - from + 2, edge))
+                    drawRect(look.accent, Offset(from - 1, size.height - edge), Size(to - from + 2, edge))
+                    drawRoundRect(look.accent, Offset(from - inset, 0f), Size(inset, size.height), corner)
+                    drawRoundRect(look.accent, Offset(to, 0f), Size(inset, size.height), corner)
+                    drawNotch(from - inset / 2, look.onAccent)
+                    drawNotch(to + inset / 2, look.onAccent)
                 },
         )
     }

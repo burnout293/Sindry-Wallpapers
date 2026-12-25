@@ -1,7 +1,5 @@
 package io.github.burnout293.wallpapers.ui
 
-import android.app.Activity
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -17,9 +15,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -38,21 +37,20 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -60,23 +58,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.burnout293.wallpapers.R
@@ -85,16 +83,19 @@ import io.github.burnout293.wallpapers.data.ImportProblem
 import io.github.burnout293.wallpapers.data.Importer
 import io.github.burnout293.wallpapers.data.Kind
 import io.github.burnout293.wallpapers.data.LibraryStore
+import io.github.burnout293.wallpapers.data.LookStyle
 import io.github.burnout293.wallpapers.data.Wallpaper
 import io.github.burnout293.wallpapers.engine.FrameMath
 import io.github.burnout293.wallpapers.engine.SystemWallpaper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class Screen { STUDIO, LIBRARY, SETTINGS }
 
 private enum class Tray { STRIP, ADD, ADJUST }
 
-private enum class Prompt { LINK, RENAME, DELETE }
+private enum class Prompt { LINK, ACTIONS, RENAME, DELETE }
 
 /** The whole app: the selected wallpaper, live and full screen, with a tray to choose and tune it. */
 @Composable
@@ -168,20 +169,29 @@ fun Studio(store: LibraryStore, importer: Importer) {
         else if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
     }
 
-    BackHandler(screen != Screen.STUDIO || tray != Tray.STRIP || bare) {
+    BackHandler(prompt != null || screen != Screen.STUDIO || tray != Tray.STRIP || bare) {
         when {
+            prompt != null -> prompt = null
             screen != Screen.STUDIO -> screen = Screen.STUDIO
             bare -> bare = false
             else -> tray = Tray.STRIP
         }
     }
-    BarIcons(statusDark = screen != Screen.STUDIO, navigationDark = screen != Screen.STUDIO || !bare)
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    val style = library.settings.look
+    val mainColor by produceState<Int?>(null, style, selected?.id, selected?.adjustments?.palette) {
+        value = if (style == LookStyle.WALLPAPER && selected != null) withContext(Dispatchers.IO) { mainColorOf(store, selected) } else null
+    }
+    val look = remember(style, mainColor) { Look.of(style, mainColor) }
+    val backdrop = remember { Backdrop() }
+    SideEffect { backdrop.wanted = look.glass && !bare && screen == Screen.STUDIO }
+
+    WallpapersTheme(look) { Box(Modifier.fillMaxSize().background(Color.Black)) {
         LivePreview(
             store, selected, library.settings.maxFps,
             visible = screen == Screen.STUDIO,
             onUnplayable = { id -> unplayable = unplayable + id },
+            backdrop = backdrop,
             modifier = Modifier.fillMaxSize(),
         )
         PreviewGestures(
@@ -194,11 +204,10 @@ fun Studio(store: LibraryStore, importer: Importer) {
             val onSide = maxWidth > maxHeight && maxWidth >= 600.dp
             AnimatedVisibility(!bare, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
                 TopButtons(
-                    selected, onLeft = onSide,
+                    selected, onLeft = onSide, backdrop,
                     onLibrary = { screen = Screen.LIBRARY },
                     onSettings = { screen = Screen.SETTINGS },
-                    onRename = { prompt = Prompt.RENAME },
-                    onDelete = { prompt = Prompt.DELETE },
+                    onMore = { prompt = Prompt.ACTIONS },
                 )
             }
             AnimatedVisibility(
@@ -212,14 +221,14 @@ fun Studio(store: LibraryStore, importer: Importer) {
                     if (selected != null && tray != Tray.ADJUST) {
                         Caption(selected, isUnplayable = selected.id in unplayable)
                     }
-                    TrayBody(tray) { current ->
+                    TrayBody(tray, backdrop) { current ->
                         when (current) {
                             Tray.STRIP -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(Modifier.padding(horizontal = MARGIN), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (selected != null) {
                                         if (isCurrent) InPlace(Modifier.weight(1f))
-                                        else MarkerButton(stringResource(R.string.set_wallpaper), { setAsWallpaper(selected) }, Modifier.weight(1f))
-                                        OutlineButton(stringResource(R.string.adjust), R.drawable.ic_adjust, { tray = Tray.ADJUST })
+                                        else PillButton(stringResource(R.string.set_wallpaper), Modifier.weight(1f), main = true) { setAsWallpaper(selected) }
+                                        PillButton(stringResource(R.string.adjust), glyph = R.drawable.ic_adjust) { tray = Tray.ADJUST }
                                     }
                                 }
                                 Filmstrip(
@@ -245,7 +254,7 @@ fun Studio(store: LibraryStore, importer: Importer) {
         }
 
         AnimatedVisibility(screen == Screen.LIBRARY, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            LibraryPage(store, library, selected?.id, onSelect = {
+            LibraryPage(store, library, selected?.id, backdrop, onSelect = {
                 selectedId = it
                 screen = Screen.STUDIO
             }, onBack = { screen = Screen.STUDIO })
@@ -255,37 +264,45 @@ fun Studio(store: LibraryStore, importer: Importer) {
         }
         SnackbarHost(
             messages,
-            Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 56.dp),
-        )
-    }
+            Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 56.dp, start = 24.dp, end = 24.dp),
+        ) { Message(it.visuals.message) }
 
-    when (prompt) {
-        Prompt.LINK -> LinkDialog(
-            onDismiss = { prompt = null },
-            onConfirm = { link ->
-                importer.fromLink(link).also { accepted ->
-                    if (accepted) {
+        PromptSheet(prompt, onDismiss = { prompt = null }) { shown ->
+            when (shown) {
+                Prompt.LINK -> LinkSheet(
+                    onDismiss = { prompt = null },
+                    onConfirm = { link ->
+                        importer.fromLink(link).also { accepted ->
+                            if (accepted) {
+                                prompt = null
+                                tray = Tray.STRIP
+                            }
+                        }
+                    },
+                )
+                Prompt.ACTIONS -> if (selected != null) {
+                    SheetTitle(titleOf(selected))
+                    Gap(8.dp)
+                    ListLine(R.drawable.ic_rename, stringResource(R.string.rename)) { prompt = Prompt.RENAME }
+                    HorizontalDivider(color = look.rule)
+                    ListLine(R.drawable.ic_delete, stringResource(R.string.delete)) { prompt = Prompt.DELETE }
+                }
+                Prompt.RENAME -> if (selected != null) {
+                    RenameSheet(titleOf(selected), onDismiss = { prompt = null }) {
+                        store.rename(selected.id, it)
                         prompt = null
-                        tray = Tray.STRIP
                     }
                 }
-            },
-        )
-        Prompt.RENAME -> if (selected != null) {
-            RenameDialog(titleOf(selected), onDismiss = { prompt = null }) {
-                store.rename(selected.id, it)
-                prompt = null
+                Prompt.DELETE -> if (selected != null) {
+                    DeleteSheet(titleOf(selected), onDismiss = { prompt = null }) {
+                        prompt = null
+                        store.delete(selected.id)
+                        selectedId = store.library.value.active?.id
+                    }
+                }
             }
         }
-        Prompt.DELETE -> if (selected != null) {
-            DeleteDialog(titleOf(selected), onDismiss = { prompt = null }) {
-                store.delete(selected.id)
-                selectedId = store.library.value.active?.id
-                prompt = null
-            }
-        }
-        null -> Unit
-    }
+    } }
 }
 
 private val ImportProblem.message: Int
@@ -339,10 +356,10 @@ private fun PreviewGestures(
 private fun TopButtons(
     selected: Wallpaper?,
     onLeft: Boolean,
+    backdrop: Backdrop,
     onLibrary: () -> Unit,
     onSettings: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
+    onMore: () -> Unit,
 ) {
     Row(
         Modifier
@@ -353,25 +370,10 @@ private fun TopButtons(
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, if (onLeft) Alignment.Start else Alignment.End),
     ) {
-        OverlayButton(R.drawable.ic_grid, stringResource(R.string.library), onLibrary)
-        OverlayButton(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+        GlyphButton(R.drawable.ic_grid, stringResource(R.string.library), Modifier.glass(backdrop, LocalLook.current.veil), onLibrary)
+        GlyphButton(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.glass(backdrop, LocalLook.current.veil), onSettings)
         if (selected != null && selected.kind != Kind.SCENE) {
-            var open by remember { mutableStateOf(false) }
-            Box {
-                OverlayButton(R.drawable.ic_more, stringResource(R.string.more_actions), { open = true })
-                DropdownMenu(open, { open = false }) {
-                    DropdownMenuItem(
-                        { Text(stringResource(R.string.rename), style = MaterialTheme.typography.bodyLarge) },
-                        { open = false; onRename() },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_rename), null, Modifier.size(20.dp)) },
-                    )
-                    DropdownMenuItem(
-                        { Text(stringResource(R.string.delete), style = MaterialTheme.typography.bodyLarge) },
-                        { open = false; onDelete() },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(20.dp)) },
-                    )
-                }
-            }
+            GlyphButton(R.drawable.ic_more, stringResource(R.string.more_actions), Modifier.glass(backdrop, LocalLook.current.veil), onMore)
         }
     }
 }
@@ -382,25 +384,25 @@ private fun Caption(wallpaper: Wallpaper, isUnplayable: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.62f)))
+            .background(Brush.verticalGradient(0f to Color.Transparent, .45f to Color.Black.copy(alpha = 0.45f), 1f to Color.Black.copy(alpha = 0.62f)))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(start = 16.dp, end = 16.dp, top = 44.dp, bottom = 14.dp),
+            .padding(start = MARGIN, end = MARGIN, top = 44.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(titleOf(wallpaper), style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(titleOf(wallpaper), style = Type.titleOnPicture, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             if (isUnplayable) stringResource(R.string.unplayable) else detailOf(wallpaper),
-            style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.86f),
+            style = Type.smallOnPicture, color = Color.White.copy(alpha = 0.9f),
         )
     }
 }
 
 @Composable
-private fun TrayBody(tray: Tray, content: @Composable (Tray) -> Unit) {
+private fun TrayBody(tray: Tray, backdrop: Backdrop, content: @Composable (Tray) -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .glass(backdrop, LocalLook.current.page)
             // Swallow touches between the controls, which would otherwise reach the picture.
             .pointerInput(Unit) { detectTapGestures { } }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
@@ -419,89 +421,89 @@ private fun TrayBody(tray: Tray, content: @Composable (Tray) -> Unit) {
 private fun InPlace(modifier: Modifier) {
     Row(
         modifier
-            .heightIn(min = 52.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+            .heightIn(min = 46.dp)
+            .background(LocalLook.current.card, RoundedCornerShape(9.dp))
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
-        Text(stringResource(R.string.in_place), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-/** Dark or light icons in the system bars, depending on what lies behind them. */
-@Composable
-private fun BarIcons(statusDark: Boolean, navigationDark: Boolean) {
-    val view = LocalView.current
-    val lightTheme = !isSystemInDarkTheme()
-    LaunchedEffect(statusDark, navigationDark, lightTheme) {
-        val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
-        val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = statusDark && lightTheme
-        bars.isAppearanceLightNavigationBars = navigationDark && lightTheme
-        // The tray already lies behind the buttons: Android's own veil would only grey it.
-        if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        Glyph(R.drawable.ic_check, null, size = 20.dp)
+        Text(stringResource(R.string.in_place), style = Type.label)
     }
 }
 
 @Composable
-private fun DialogButton(text: String, enabled: Boolean = true, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) =
-    TextButton(onClick, enabled = enabled) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) color else color.copy(alpha = 0.4f))
-    }
-
-/** The marker yellow is unreadable as text on a light background: fields use ink instead. */
-@Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = MaterialTheme.colorScheme.onSurface,
-    focusedLabelColor = MaterialTheme.colorScheme.onSurface,
-    cursorColor = MaterialTheme.colorScheme.onSurface,
+private fun Message(text: String) = Text(
+    text,
+    Modifier.background(Color(0xFFF4F6F8), RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+    style = Type.label, color = Color(0xFF16202B),
 )
 
+/** A sheet that rises from the bottom, over a veil that closes it. */
 @Composable
-private fun LinkDialog(onDismiss: () -> Unit, onConfirm: (String) -> Boolean) {
+private fun BoxScope.PromptSheet(prompt: Prompt?, onDismiss: () -> Unit, content: @Composable (Prompt) -> Unit) {
+    val look = LocalLook.current
+    // Still shown while it slides away.
+    var last by remember { mutableStateOf<Prompt?>(null) }
+    if (prompt != null) last = prompt
+    AnimatedVisibility(prompt != null, enter = fadeIn(tween(140)), exit = fadeOut(tween(140))) {
+        Box(Modifier.fillMaxSize().background(look.scrim).clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.close), onClick = onDismiss))
+    }
+    AnimatedVisibility(
+        prompt != null, Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(tween(220)) { it }, exit = slideOutVertically(tween(180)) { it },
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(look.sheet)
+                // Touches between the controls must not close the sheet.
+                .pointerInput(Unit) { detectTapGestures { } }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .verticalScroll(rememberScrollState())
+                .padding(start = MARGIN, end = MARGIN, top = 22.dp, bottom = 16.dp),
+        ) { last?.let { content(it) } }
+    }
+}
+
+@Composable
+private fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = Type.heading)
+
+@Composable
+private fun SheetButtons(confirm: String, enabled: Boolean, color: Color?, onDismiss: () -> Unit, onConfirm: () -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillButton(stringResource(R.string.cancel), Modifier.weight(1f), onClick = onDismiss)
+        PillButton(confirm, Modifier.weight(1f), main = color == null, enabled = enabled, color = color, onClick = onConfirm)
+    }
+
+@Composable
+private fun LinkSheet(onDismiss: () -> Unit, onConfirm: (String) -> Boolean) {
     var link by rememberSaveable { mutableStateOf("") }
     var invalid by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
-        onDismiss,
-        title = { Text(stringResource(R.string.link_title), style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    link, { link = it; invalid = false }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.link_label)) },
-                    isError = invalid,
-                    supportingText = if (invalid) ({ Text(stringResource(R.string.link_invalid)) }) else null,
-                    maxLines = 4,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    colors = fieldColors(),
-                )
-                Text(stringResource(R.string.link_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = { DialogButton(stringResource(R.string.download), link.isNotBlank()) { invalid = !onConfirm(link) } },
-        dismissButton = { DialogButton(stringResource(R.string.cancel), onClick = onDismiss) },
+    SheetTitle(stringResource(R.string.link_title))
+    Gap(16.dp)
+    Field(link, { link = it; invalid = false }, stringResource(R.string.link_label), lines = 4, options = KeyboardOptions(keyboardType = KeyboardType.Uri))
+    Text(
+        stringResource(if (invalid) R.string.link_invalid else R.string.link_hint), Modifier.padding(top = 12.dp).semantics { if (invalid) liveRegion = LiveRegionMode.Polite },
+        style = Type.small, color = if (invalid) Color(0xFFFF9B8F) else LocalLook.current.dim,
     )
+    SheetButtons(stringResource(R.string.download), link.isNotBlank(), null, onDismiss) { invalid = !onConfirm(link) }
 }
 
 @Composable
-private fun RenameDialog(name: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+private fun RenameSheet(name: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(name) }
-    AlertDialog(
-        onDismiss,
-        title = { Text(stringResource(R.string.rename), style = MaterialTheme.typography.titleLarge) },
-        text = { OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.name_label)) }, singleLine = true, colors = fieldColors()) },
-        confirmButton = { DialogButton(stringResource(R.string.save), text.isNotBlank()) { onConfirm(text.trim()) } },
-        dismissButton = { DialogButton(stringResource(R.string.cancel), onClick = onDismiss) },
-    )
+    SheetTitle(stringResource(R.string.rename))
+    Gap(16.dp)
+    Field(text, { text = it }, stringResource(R.string.name_label))
+    SheetButtons(stringResource(R.string.save), text.isNotBlank(), null, onDismiss) { onConfirm(text.trim()) }
 }
 
 @Composable
-private fun DeleteDialog(name: String, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
-    onDismiss,
-    title = { Text(stringResource(R.string.delete_question, name), style = MaterialTheme.typography.titleLarge) },
-    text = { Text(stringResource(R.string.delete_explanation), style = MaterialTheme.typography.bodyMedium) },
-    confirmButton = { DialogButton(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error, onClick = onConfirm) },
-    dismissButton = { DialogButton(stringResource(R.string.cancel), onClick = onDismiss) },
-)
+private fun DeleteSheet(name: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    SheetTitle(stringResource(R.string.delete_question, name))
+    Text(stringResource(R.string.delete_explanation), Modifier.padding(top = 10.dp), style = Type.small, color = LocalLook.current.dim)
+    SheetButtons(stringResource(R.string.delete), true, Color(0xFFC93A36), onDismiss, onConfirm)
+}
