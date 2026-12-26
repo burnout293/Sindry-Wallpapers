@@ -8,9 +8,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
-import io.github.burnout293.wallpapers.data.Kind
 import io.github.burnout293.wallpapers.data.LibraryStore
 import io.github.burnout293.wallpapers.data.LookStyle
+import io.github.burnout293.wallpapers.data.Palette
 import io.github.burnout293.wallpapers.data.Wallpaper
 
 /** Colours of the interface, shared with Sindry Launcher. Text is always light, whatever the theme of the phone. */
@@ -73,9 +73,8 @@ data class Look(
 
 val LocalLook = compositionLocalOf { Look.of(LookStyle.GLASS, null) }
 
-/** The colour Android itself would pick from this picture, or the main light of a scene. Reads a file: not on the main thread. */
+/** The colour Android itself would pick from this picture (a scene has its [Palette.main]). Reads a file: not on the main thread. */
 fun mainColorOf(store: LibraryStore, wallpaper: Wallpaper): Int? {
-    if (wallpaper.kind == Kind.SCENE) return wallpaper.adjustments.palette.main
     val options = BitmapFactory.Options().apply { inSampleSize = 4 }
     val thumbnail = BitmapFactory.decodeFile(store.thumbFile(wallpaper.id).path, options) ?: return null
     if (Build.VERSION.SDK_INT >= 27) return WallpaperColors.fromBitmap(thumbnail).primaryColor.toArgb()
