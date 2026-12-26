@@ -12,10 +12,7 @@ enum class Palette(val base: Int, val a: Int, val b: Int, val c: Int) {
     BOREALE(0x071521, 0x1FD6A0, 0x3E8BFF, 0x8E4DFF),
     BRAISE(0x170B14, 0xFF7A2F, 0xF0406B, 0x7A3BE0),
     LAGON(0x04161C, 0x26D0CE, 0x2F7BE8, 0xB9F06A),
-    CREPUSCULE(0x120F22, 0x6D7BFF, 0xD45BB0, 0xFFB25C);
-
-    /** The light that colours the interface: the first one, but the pink of the dusk rather than its blue. */
-    val main get() = if (this == CREPUSCULE) b else a
+    CREPUSCULE(0x120F22, 0x6D7BFF, 0xD45BB0, 0xFFB25C),
 }
 
 /** Everything a person can tune on one wallpaper. The defaults change nothing. */

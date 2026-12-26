@@ -230,7 +230,7 @@ fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route:
         value = if (style == LookStyle.WALLPAPER && selected != null && selected.kind != Kind.SCENE) withContext(Dispatchers.IO) { mainColorOf(store, selected) } else null
     }
     // The colour of a scene is known at once: no flash of another one when the app opens.
-    val mainColor = if (selected?.kind == Kind.SCENE) selected.adjustments.palette.main else pictureColor
+    val mainColor = if (selected?.kind == Kind.SCENE) selected.adjustments.palette.a else pictureColor
     val look = remember(style, mainColor) { Look.of(style, mainColor) }
     val backdrop = remember { Backdrop() }
     SideEffect { backdrop.wanted = look.glass && !bare && screen == Screen.STUDIO }
