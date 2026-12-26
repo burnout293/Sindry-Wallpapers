@@ -73,9 +73,9 @@ data class Look(
 
 val LocalLook = compositionLocalOf { Look.of(LookStyle.GLASS, null) }
 
-/** The colour Android itself would pick from this wallpaper. Reads a file: not on the main thread. */
+/** The colour Android itself would pick from this picture, or the main light of a scene. Reads a file: not on the main thread. */
 fun mainColorOf(store: LibraryStore, wallpaper: Wallpaper): Int? {
-    if (wallpaper.kind == Kind.SCENE) return wallpaper.adjustments.palette.a
+    if (wallpaper.kind == Kind.SCENE) return wallpaper.adjustments.palette.main
     val options = BitmapFactory.Options().apply { inSampleSize = 4 }
     val thumbnail = BitmapFactory.decodeFile(store.thumbFile(wallpaper.id).path, options) ?: return null
     if (Build.VERSION.SDK_INT >= 27) return WallpaperColors.fromBitmap(thumbnail).primaryColor.toArgb()

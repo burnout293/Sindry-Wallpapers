@@ -37,6 +37,11 @@ class LookTest {
         for (color in colors) Look.of(LookStyle.WALLPAPER, color).let { assertReadable(color.toString(16), it, it.page) }
     }
 
+    @Test fun `the dusk gives a pink interface, the other scenes keep their first light`() {
+        assertTrue(Look.tint(Palette.CREPUSCULE.main).first in 300f..340f)
+        for (palette in Palette.entries - Palette.CREPUSCULE) assertEquals(palette.a, palette.main)
+    }
+
     @Test fun `a library written by 0_1 opens in glass and keeps its settings`() {
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
         val settings = json.decodeFromString<Library>("""{"settings":{"maxFps":60,"doubleTap":"PAUSE"}}""").settings
