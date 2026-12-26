@@ -13,6 +13,7 @@ import io.github.burnout293.wallpapers.data.TileAction
 import io.github.burnout293.wallpapers.engine.Battery
 import io.github.burnout293.wallpapers.engine.SystemWallpaper
 import io.github.burnout293.wallpapers.engine.batteryFlow
+import io.github.burnout293.wallpapers.engine.batteryNow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -34,13 +35,15 @@ abstract class SlotTile(private val slot: Int) : TileService() {
     private val app get() = application as WallpapersApp
     private val store get() = app.store
     private var scope: CoroutineScope? = null
-    private var battery = Battery()
 
-    private fun now() = Situation(
+    private fun now(battery: Battery) = Situation(
         store.library.value, store.paused.value, battery, SystemWallpaper.isInPlace(this), locked = isLocked,
     )
 
-    override fun onTileAdded() = app.tileSlots.setAdded(slot, true)
+    override fun onTileAdded() {
+        app.tileSlots.setAdded(slot, true)
+        show(batteryNow(this))
+    }
 
     override fun onTileRemoved() = app.tileSlots.setAdded(slot, false)
 
@@ -49,10 +52,7 @@ abstract class SlotTile(private val slot: Int) : TileService() {
         scope?.cancel()
         scope = MainScope().also { scope ->
             scope.launch {
-                combine(store.library, store.paused, batteryFlow(this@SlotTile)) { _, _, level -> level }.collect {
-                    battery = it
-                    show()
-                }
+                combine(store.library, store.paused, batteryFlow(this@SlotTile)) { _, _, battery -> battery }.collect(::show)
             }
         }
     }
@@ -67,10 +67,10 @@ abstract class SlotTile(private val slot: Int) : TileService() {
         super.onDestroy()
     }
 
-    private fun show() {
+    private fun show(battery: Battery) {
         val tile = qsTile ?: return
         val config = store.library.value.settings.tile(slot)
-        val view = viewOf(config.action, now())
+        val view = viewOf(config.action, now(battery))
         tile.label = config.shownName(resources)
         tile.icon = Icon.createWithResource(this, config.drawable)
         tile.state = when (view.status) {
@@ -84,9 +84,11 @@ abstract class SlotTile(private val slot: Int) : TileService() {
 
     override fun onClick() {
         val action = store.library.value.settings.tile(slot).action
-        val view = viewOf(action, now())
+        // A press can come before the first news of [batteryFlow]: Android may have just woken the tile up.
+        val battery = batteryNow(this)
+        val view = viewOf(action, now(battery))
         when {
-            view.status == Status.UNAVAILABLE -> show()
+            view.status == Status.UNAVAILABLE -> show(battery)
             view.opens != null -> open(view.opens)
             else -> act(action)
         }

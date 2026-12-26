@@ -104,7 +104,7 @@
     <string name="list_create">Créer</string>
     <string name="list_use">Faire défiler</string>
     <string name="list_in_use">Liste en cours</string>
-    <string name="list_pick">Choisir les fonds</string>
+    <string name="list_pick">Modifier</string>
     <string name="list_pick_hint">Touche les fonds à mettre dans « %1$s ».</string>
     <string name="list_empty">Aucun fond dans cette liste pour l’instant.</string>
     <string name="list_actions">Actions de la liste</string>
@@ -146,7 +146,7 @@
     <string name="tile_motion_hint">Fige le fond, ou le relance.</string>
     <string name="tile_sound_hint">Coupe le son du fond, puis le remet au même volume.</string>
     <string name="tile_eco_hint">Limite le fond à 15 images par seconde, puis revient à ton réglage.</string>
-    <string name="tile_none_hint">Cette tuile n’est pas proposée dans le volet.</string>
+    <string name="tile_none_hint">Pas proposée dans le volet. Si elle y est déjà, elle devient grise : retire-la avec le crayon du volet.</string>
     <string name="tile_not_in_place">Inactif</string>
     <string name="tile_still">Fixe</string>
     <string name="tile_battery">Batterie faible</string>
