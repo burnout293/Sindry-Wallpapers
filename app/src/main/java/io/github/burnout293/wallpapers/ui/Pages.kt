@@ -2,15 +2,11 @@ package io.github.burnout293.wallpapers.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -19,39 +15,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.burnout293.wallpapers.BuildConfig
 import io.github.burnout293.wallpapers.R
 import io.github.burnout293.wallpapers.data.DoubleTap
 import io.github.burnout293.wallpapers.data.Library
-import io.github.burnout293.wallpapers.data.LibraryStore
 import io.github.burnout293.wallpapers.data.LookStyle
 import io.github.burnout293.wallpapers.data.LowBatteryAction
 import io.github.burnout293.wallpapers.data.Settings
-import io.github.burnout293.wallpapers.data.Wallpaper
+import io.github.burnout293.wallpapers.tiles.TileSlots
 import kotlin.math.roundToInt
 
 @Composable
-private fun Page(title: String, onBack: () -> Unit, background: Modifier, content: @Composable () -> Unit) {
+fun Page(title: String, onBack: () -> Unit, background: Modifier, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -69,49 +58,16 @@ private fun Page(title: String, onBack: () -> Unit, background: Modifier, conten
 }
 
 @Composable
-fun LibraryPage(
-    store: LibraryStore,
+fun SettingsPage(
     library: Library,
-    selectedId: String?,
-    backdrop: Backdrop,
-    onSelect: (String) -> Unit,
+    addedTiles: Set<Int>,
+    onChange: ((Settings) -> Settings) -> Unit,
+    onRotation: (String) -> Unit,
+    onLists: () -> Unit,
+    onTile: (Int) -> Unit,
+    onAddTile: (Int) -> Unit,
     onBack: () -> Unit,
-) = Page(stringResource(R.string.library), onBack, Modifier.glass(backdrop, LocalLook.current.page)) {
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    LazyVerticalGrid(
-        GridCells.Adaptive(104.dp),
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = MARGIN, end = MARGIN, top = 4.dp, bottom = bottom + 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        items(library.wallpapers, key = { it.id }) { wallpaper ->
-            GridCell(store, wallpaper, wallpaper.id == selectedId) { onSelect(wallpaper.id) }
-        }
-    }
-}
-
-@Composable
-private fun GridCell(store: LibraryStore, wallpaper: Wallpaper, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(9f / 16f)
-                .trimFrame(LocalLook.current, if (selected) 1f else 0f)
-                .padding(horizontal = if (selected) HANDLE_WIDTH else 0.dp, vertical = if (selected) FRAME_EDGE else 0.dp),
-        ) {
-            Thumbnail(store, wallpaper, Modifier.fillMaxSize().clip(PICTURE_SHAPE))
-        }
-        Text(titleOf(wallpaper), style = Type.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-fun SettingsPage(library: Library, onChange: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) =
+) =
     Page(stringResource(R.string.settings), onBack, Modifier.background(LocalLook.current.sheet)) {
         val settings = library.settings
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -160,7 +116,15 @@ fun SettingsPage(library: Library, onChange: ((Settings) -> Settings) -> Unit, o
             }
 
             Section(stringResource(R.string.fps_title), stringResource(R.string.fps_explanation)) {
-                Choices(listOf(15, 30, 60).map { it to stringResource(R.string.fps_value, it) }, settings.maxFps) { fps -> onChange { it.copy(maxFps = fps) } }
+                Choices(listOf(15, 30, 60).map { it to stringResource(R.string.fps_value, it) }, settings.maxFps) { fps -> onChange { it.withFps(fps) } }
+            }
+
+            Section(stringResource(R.string.rotation_title), stringResource(R.string.rotation_explanation)) {
+                val resources = LocalResources.current
+                Choices(listIds(library).map { it to listName(resources, library, it) }, library.rotation, onRotation)
+                if (!library.canMoveOn) Explanation(stringResource(R.string.rotation_too_short), Modifier.padding(top = 8.dp))
+                Gap(10.dp)
+                PillButton(stringResource(R.string.rotation_manage), glyph = R.drawable.ic_list, onClick = onLists)
             }
 
             Section(stringResource(R.string.double_tap_title), stringResource(R.string.double_tap_hint)) {
@@ -172,6 +136,14 @@ fun SettingsPage(library: Library, onChange: ((Settings) -> Settings) -> Unit, o
                     ),
                     settings.doubleTap,
                 ) { action -> onChange { it.copy(doubleTap = action) } }
+            }
+
+            Section(stringResource(R.string.tiles_title), stringResource(R.string.tiles_explanation)) {
+                repeat(Settings.TILE_SLOTS) { slot ->
+                    if (slot > 0) HorizontalDivider(color = LocalLook.current.rule)
+                    TileLine(settings.tile(slot), slot in addedTiles, onAdd = { onAddTile(slot) }) { onTile(slot) }
+                }
+                if (!TileSlots.canAsk) Explanation(stringResource(R.string.tiles_by_hand), Modifier.padding(top = 8.dp))
             }
 
             Section(stringResource(R.string.lock_title), stringResource(R.string.lock_explanation)) {}
@@ -198,4 +170,4 @@ private fun Section(title: String, explanation: String? = null, content: @Compos
 }
 
 @Composable
-private fun Explanation(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = Type.small, color = LocalLook.current.dim)
+fun Explanation(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = Type.small, color = LocalLook.current.dim)

@@ -1,8 +1,10 @@
 package io.github.burnout293.wallpapers.ui
 
 import android.content.Context
+import android.content.res.Resources
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.burnout293.wallpapers.R
 import io.github.burnout293.wallpapers.data.Kind
@@ -23,11 +25,18 @@ fun formatFactor(value: Float, decimals: Int): String = String.format(Locale.get
 
 fun formatSize(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
 
-@Composable
-fun titleOf(wallpaper: Wallpaper): String = when {
+fun titleOf(resources: Resources, wallpaper: Wallpaper): String = when {
     wallpaper.title.isNotBlank() -> wallpaper.title
-    wallpaper.id == Library.RAIN -> stringResource(R.string.scene_rain)
-    else -> stringResource(R.string.scene_aurora)
+    wallpaper.id == Library.RAIN -> resources.getString(R.string.scene_rain)
+    else -> resources.getString(R.string.scene_aurora)
+}
+
+@Composable
+fun titleOf(wallpaper: Wallpaper): String = titleOf(LocalResources.current, wallpaper)
+
+fun listName(resources: Resources, library: Library, listId: String): String = when (listId) {
+    Library.FAVORITES -> resources.getString(R.string.list_favorites)
+    else -> library.playlist(listId)?.name ?: resources.getString(R.string.list_all)
 }
 
 @Composable

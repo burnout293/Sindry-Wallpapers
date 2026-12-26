@@ -55,11 +55,11 @@ fun AddPanel(onGallery: () -> Unit, onFiles: () -> Unit, onLink: () -> Unit, onC
             Text(stringResource(R.string.add_title), Modifier.weight(1f), style = Type.heading)
             GlyphButton(R.drawable.ic_close, stringResource(R.string.close), onClick = onClose)
         }
-        ListLine(R.drawable.ic_gallery, stringResource(R.string.add_gallery), stringResource(R.string.add_gallery_hint), onGallery)
+        ListLine(R.drawable.ic_gallery, stringResource(R.string.add_gallery), stringResource(R.string.add_gallery_hint), onClick = onGallery)
         HorizontalDivider(color = LocalLook.current.rule)
-        ListLine(R.drawable.ic_folder, stringResource(R.string.add_files), stringResource(R.string.add_files_hint), onFiles)
+        ListLine(R.drawable.ic_folder, stringResource(R.string.add_files), stringResource(R.string.add_files_hint), onClick = onFiles)
         HorizontalDivider(color = LocalLook.current.rule)
-        ListLine(R.drawable.ic_link, stringResource(R.string.add_link), stringResource(R.string.add_link_hint), onLink)
+        ListLine(R.drawable.ic_link, stringResource(R.string.add_link), stringResource(R.string.add_link_hint), onClick = onLink)
     }
 }
 
@@ -82,9 +82,12 @@ fun AdjustPanel(
     onChange: ((Adjustments) -> Adjustments) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    startOnSound: Boolean = false,
 ) {
     val tabs = Tab.of(wallpaper.kind)
-    var index by rememberSaveable(wallpaper.kind) { mutableIntStateOf(0) }
+    var index by rememberSaveable(wallpaper.kind, startOnSound) {
+        mutableIntStateOf(if (startOnSound) tabs.indexOf(Tab.PLAYBACK).coerceAtLeast(0) else 0)
+    }
     val tab = tabs[index.coerceIn(tabs.indices)]
 
     Column(modifier.fillMaxWidth()) {

@@ -8,7 +8,7 @@ data class Battery(val percent: Int = 100, val charging: Boolean = false, val sa
 /** How a wallpaper should run right now. */
 data class Pace(val moving: Boolean, val maxFps: Int)
 
-const val SLOW_FPS = 15
+const val SLOW_FPS = Settings.ECO_FPS
 
 fun paceFor(settings: Settings, battery: Battery): Pace {
     val low = battery.saver || (!battery.charging && battery.percent <= settings.lowBatteryPercent)

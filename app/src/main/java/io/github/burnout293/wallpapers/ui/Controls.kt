@@ -128,15 +128,18 @@ fun <T> Choices(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit
 ) { options.forEach { (value, text) -> Chip(text, value == chosen) { onChoose(value) } } }
 
 @Composable
-fun ListLine(@DrawableRes icon: Int, title: String, detail: String? = null, onClick: () -> Unit) = Row(
+fun ListLine(
+    @DrawableRes icon: Int, title: String, detail: String? = null, end: @Composable () -> Unit = {}, onClick: () -> Unit,
+) = Row(
     Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
 ) {
     Glyph(icon, null)
-    Column {
+    Column(Modifier.weight(1f)) {
         Text(title, style = if (detail != null) Type.strong else Type.body)
         if (detail != null) Text(detail, style = Type.small, color = LocalLook.current.dim)
     }
+    end()
 }
 
 @Composable

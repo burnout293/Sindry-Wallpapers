@@ -1,5 +1,6 @@
 package io.github.burnout293.wallpapers.ui
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -82,12 +84,16 @@ import io.github.burnout293.wallpapers.data.ImportOutcome
 import io.github.burnout293.wallpapers.data.ImportProblem
 import io.github.burnout293.wallpapers.data.Importer
 import io.github.burnout293.wallpapers.data.Kind
+import io.github.burnout293.wallpapers.data.Library
 import io.github.burnout293.wallpapers.data.LibraryStore
 import io.github.burnout293.wallpapers.data.LookStyle
 import io.github.burnout293.wallpapers.data.Wallpaper
 import io.github.burnout293.wallpapers.engine.FrameMath
 import io.github.burnout293.wallpapers.engine.SystemWallpaper
+import io.github.burnout293.wallpapers.tiles.Route
+import io.github.burnout293.wallpapers.tiles.TileSlots
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,11 +101,11 @@ private enum class Screen { STUDIO, LIBRARY, SETTINGS }
 
 private enum class Tray { STRIP, ADD, ADJUST }
 
-private enum class Prompt { LINK, ACTIONS, RENAME, DELETE }
+private enum class Prompt { LINK, ACTIONS, RENAME, DELETE, LISTS, NEW_LIST, LIST_ACTIONS, RENAME_LIST, DELETE_LIST, TILE }
 
 /** The whole app: the selected wallpaper, live and full screen, with a tray to choose and tune it. */
 @Composable
-fun Studio(store: LibraryStore, importer: Importer) {
+fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route: MutableStateFlow<Route?>) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -118,6 +124,13 @@ fun Studio(store: LibraryStore, importer: Importer) {
     var tray by rememberSaveable { mutableStateOf(Tray.STRIP) }
     var prompt by rememberSaveable { mutableStateOf<Prompt?>(null) }
     var bare by rememberSaveable { mutableStateOf(false) }
+    var shownList by rememberSaveable { mutableStateOf(store.library.value.rotation) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    // Creating a list from a wallpaper puts it in at once; from the library, one picks right after.
+    var listForSelected by rememberSaveable { mutableStateOf(false) }
+    var tileSlot by rememberSaveable { mutableIntStateOf(0) }
+    var startOnSound by rememberSaveable { mutableStateOf(false) }
+    val addedTiles by tileSlots.added.collectAsStateWithLifecycle()
     var unplayable by remember { mutableStateOf(emptySet<String>()) }
     var inPlace by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
@@ -169,9 +182,43 @@ fun Studio(store: LibraryStore, importer: Importer) {
         else if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
     }
 
+    fun openLists() {
+        shownList = library.rotation
+        picking = false
+        screen = Screen.LIBRARY
+    }
+
+    fun addTile(slot: Int) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            tileSlots.ask(slot, library.settings.tile(slot)) { say(resources.getString(R.string.tiles_by_hand)) }
+        }
+    }
+
+    val wanted by route.collectAsStateWithLifecycle()
+    LaunchedEffect(wanted) {
+        val target = wanted ?: return@LaunchedEffect
+        route.value = null
+        prompt = null
+        bare = false
+        picking = false
+        tray = Tray.STRIP
+        screen = Screen.STUDIO
+        when (target) {
+            Route.SET_WALLPAPER -> if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
+            Route.LISTS -> openLists()
+            Route.SETTINGS -> screen = Screen.SETTINGS
+            Route.SOUND -> {
+                selectedId = library.active?.id
+                startOnSound = true
+                tray = Tray.ADJUST
+            }
+        }
+    }
+
     BackHandler(prompt != null || screen != Screen.STUDIO || tray != Tray.STRIP || bare) {
         when {
             prompt != null -> prompt = null
+            screen == Screen.LIBRARY && picking -> picking = false
             screen != Screen.STUDIO -> screen = Screen.STUDIO
             bare -> bare = false
             else -> tray = Tray.STRIP
@@ -205,7 +252,7 @@ fun Studio(store: LibraryStore, importer: Importer) {
             AnimatedVisibility(!bare, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
                 TopButtons(
                     selected, onLeft = onSide, backdrop,
-                    onLibrary = { screen = Screen.LIBRARY },
+                    onLibrary = { screen = Screen.LIBRARY; shownList = Library.ALL; picking = false },
                     onSettings = { screen = Screen.SETTINGS },
                     onMore = { prompt = Prompt.ACTIONS },
                 )
@@ -228,7 +275,10 @@ fun Studio(store: LibraryStore, importer: Importer) {
                                     if (selected != null) {
                                         if (isCurrent) InPlace(Modifier.weight(1f))
                                         else PillButton(stringResource(R.string.set_wallpaper), Modifier.weight(1f), main = true) { setAsWallpaper(selected) }
-                                        PillButton(stringResource(R.string.adjust), glyph = R.drawable.ic_adjust) { tray = Tray.ADJUST }
+                                        PillButton(stringResource(R.string.adjust), glyph = R.drawable.ic_adjust) {
+                                            startOnSound = false
+                                            tray = Tray.ADJUST
+                                        }
                                     }
                                 }
                                 Filmstrip(
@@ -245,7 +295,7 @@ fun Studio(store: LibraryStore, importer: Importer) {
                                 onClose = { tray = Tray.STRIP },
                             )
                             Tray.ADJUST -> if (selected != null) {
-                                AdjustPanel(store, selected, { change -> store.adjust(selected.id, change) }, onDone = { tray = Tray.STRIP })
+                                AdjustPanel(store, selected, { change -> store.adjust(selected.id, change) }, onDone = { tray = Tray.STRIP }, startOnSound = startOnSound)
                             }
                         }
                     }
@@ -254,13 +304,34 @@ fun Studio(store: LibraryStore, importer: Importer) {
         }
 
         AnimatedVisibility(screen == Screen.LIBRARY, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            LibraryPage(store, library, selected?.id, backdrop, onSelect = {
-                selectedId = it
-                screen = Screen.STUDIO
-            }, onBack = { screen = Screen.STUDIO })
+            LibraryPage(
+                store, library, selected?.id, shownList, picking, backdrop,
+                onShowList = { shownList = it },
+                onPicking = { picking = it },
+                onNewList = {
+                    listForSelected = false
+                    prompt = Prompt.NEW_LIST
+                },
+                onListActions = { prompt = Prompt.LIST_ACTIONS },
+                onSelect = {
+                    selectedId = it
+                    screen = Screen.STUDIO
+                },
+                onBack = { if (picking) picking = false else screen = Screen.STUDIO },
+            )
         }
         AnimatedVisibility(screen == Screen.SETTINGS, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            SettingsPage(library, store::changeSettings, onBack = { screen = Screen.STUDIO })
+            SettingsPage(
+                library, addedTiles, store::changeSettings,
+                onRotation = { list -> store.change { it.copy(rotation = list) } },
+                onLists = ::openLists,
+                onTile = {
+                    tileSlot = it
+                    prompt = Prompt.TILE
+                },
+                onAddTile = ::addTile,
+                onBack = { screen = Screen.STUDIO },
+            )
         }
         SnackbarHost(
             messages,
@@ -283,10 +354,76 @@ fun Studio(store: LibraryStore, importer: Importer) {
                 Prompt.ACTIONS -> if (selected != null) {
                     SheetTitle(titleOf(selected))
                     Gap(8.dp)
-                    ListLine(R.drawable.ic_rename, stringResource(R.string.rename)) { prompt = Prompt.RENAME }
+                    ListLine(R.drawable.ic_heart, stringResource(if (selected.favorite) R.string.favorite_remove else R.string.favorite_add)) {
+                        store.change { it.withMembership(Library.FAVORITES, selected.id, !selected.favorite) }
+                        prompt = null
+                    }
                     HorizontalDivider(color = look.rule)
-                    ListLine(R.drawable.ic_delete, stringResource(R.string.delete)) { prompt = Prompt.DELETE }
+                    ListLine(R.drawable.ic_list, stringResource(R.string.lists)) { prompt = Prompt.LISTS }
+                    if (selected.kind != Kind.SCENE) {
+                        HorizontalDivider(color = look.rule)
+                        ListLine(R.drawable.ic_rename, stringResource(R.string.rename)) { prompt = Prompt.RENAME }
+                        HorizontalDivider(color = look.rule)
+                        ListLine(R.drawable.ic_delete, stringResource(R.string.delete)) { prompt = Prompt.DELETE }
+                    }
                 }
+                Prompt.LISTS -> if (selected != null) {
+                    SheetTitle(stringResource(R.string.lists))
+                    Explanation(stringResource(R.string.lists_hint), Modifier.padding(top = 6.dp, bottom = 8.dp))
+                    library.playlists.forEach { list ->
+                        val inside = selected.id in list.wallpaperIds
+                        ListLine(R.drawable.ic_list, list.name, end = { if (inside) Glyph(R.drawable.ic_check, stringResource(R.string.tile_added)) }) {
+                            store.change { it.withMembership(list.id, selected.id, !inside) }
+                        }
+                        HorizontalDivider(color = look.rule)
+                    }
+                    ListLine(R.drawable.ic_add, stringResource(R.string.list_new)) {
+                        listForSelected = true
+                        prompt = Prompt.NEW_LIST
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                        PillButton(stringResource(R.string.done), Modifier.weight(1f), main = true) { prompt = null }
+                    }
+                }
+                Prompt.NEW_LIST -> NameSheet(
+                    stringResource(R.string.list_new), stringResource(R.string.list_default_name, library.playlists.size + 1),
+                    stringResource(R.string.list_name), stringResource(R.string.list_create), onDismiss = { prompt = null },
+                ) { name ->
+                    if (listForSelected) {
+                        store.createPlaylist(name, listOfNotNull(selected?.id))
+                        prompt = Prompt.LISTS
+                    } else {
+                        shownList = store.createPlaylist(name)
+                        picking = true
+                        prompt = null
+                    }
+                }
+                Prompt.LIST_ACTIONS -> library.playlist(shownList)?.let { list ->
+                    SheetTitle(list.name)
+                    Gap(8.dp)
+                    ListLine(R.drawable.ic_rename, stringResource(R.string.rename)) { prompt = Prompt.RENAME_LIST }
+                    HorizontalDivider(color = look.rule)
+                    ListLine(R.drawable.ic_delete, stringResource(R.string.delete)) { prompt = Prompt.DELETE_LIST }
+                }
+                Prompt.RENAME_LIST -> library.playlist(shownList)?.let { list ->
+                    RenameSheet(list.name, onDismiss = { prompt = null }) { name ->
+                        store.change { all -> all.withPlaylist(list.id) { it.copy(name = name) } }
+                        prompt = null
+                    }
+                }
+                Prompt.DELETE_LIST -> library.playlist(shownList)?.let { list ->
+                    DeleteSheet(list.name, stringResource(R.string.list_delete_explanation), onDismiss = { prompt = null }) {
+                        prompt = null
+                        shownList = Library.ALL
+                        store.change { it.withoutPlaylist(list.id) }
+                    }
+                }
+                Prompt.TILE -> TileSheet(
+                    tileSlot, library.settings.tile(tileSlot), tileSlot in addedTiles,
+                    onChange = { tile -> store.changeSettings { it.withTile(tileSlot, tile) } },
+                    onAdd = { addTile(tileSlot) },
+                    onDone = { prompt = null },
+                )
                 Prompt.RENAME -> if (selected != null) {
                     RenameSheet(titleOf(selected), onDismiss = { prompt = null }) {
                         store.rename(selected.id, it)
@@ -294,7 +431,7 @@ fun Studio(store: LibraryStore, importer: Importer) {
                     }
                 }
                 Prompt.DELETE -> if (selected != null) {
-                    DeleteSheet(titleOf(selected), onDismiss = { prompt = null }) {
+                    DeleteSheet(titleOf(selected), stringResource(R.string.delete_explanation), onDismiss = { prompt = null }) {
                         prompt = null
                         store.delete(selected.id)
                         selectedId = store.library.value.active?.id
@@ -372,7 +509,7 @@ private fun TopButtons(
     ) {
         GlyphButton(R.drawable.ic_grid, stringResource(R.string.library), Modifier.glass(backdrop, LocalLook.current.veil), onLibrary)
         GlyphButton(R.drawable.ic_settings, stringResource(R.string.settings), Modifier.glass(backdrop, LocalLook.current.veil), onSettings)
-        if (selected != null && selected.kind != Kind.SCENE) {
+        if (selected != null) {
             GlyphButton(R.drawable.ic_more, stringResource(R.string.more_actions), Modifier.glass(backdrop, LocalLook.current.veil), onMore)
         }
     }
@@ -469,7 +606,7 @@ private fun BoxScope.PromptSheet(prompt: Prompt?, onDismiss: () -> Unit, content
 }
 
 @Composable
-private fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = Type.heading)
+fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = Type.heading)
 
 @Composable
 private fun SheetButtons(confirm: String, enabled: Boolean, color: Color?, onDismiss: () -> Unit, onConfirm: () -> Unit) =
@@ -493,17 +630,21 @@ private fun LinkSheet(onDismiss: () -> Unit, onConfirm: (String) -> Boolean) {
 }
 
 @Composable
-private fun RenameSheet(name: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+private fun RenameSheet(name: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) =
+    NameSheet(stringResource(R.string.rename), name, stringResource(R.string.name_label), stringResource(R.string.save), onDismiss, onConfirm)
+
+@Composable
+private fun NameSheet(title: String, name: String, hint: String, confirm: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(name) }
-    SheetTitle(stringResource(R.string.rename))
+    SheetTitle(title)
     Gap(16.dp)
-    Field(text, { text = it }, stringResource(R.string.name_label))
-    SheetButtons(stringResource(R.string.save), text.isNotBlank(), null, onDismiss) { onConfirm(text.trim()) }
+    Field(text, { text = it }, hint)
+    SheetButtons(confirm, text.isNotBlank(), null, onDismiss) { onConfirm(text.trim()) }
 }
 
 @Composable
-private fun DeleteSheet(name: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+private fun DeleteSheet(name: String, explanation: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     SheetTitle(stringResource(R.string.delete_question, name))
-    Text(stringResource(R.string.delete_explanation), Modifier.padding(top = 10.dp), style = Type.small, color = LocalLook.current.dim)
+    Explanation(explanation, Modifier.padding(top = 10.dp))
     SheetButtons(stringResource(R.string.delete), true, Color(0xFFC93A36), onDismiss, onConfirm)
 }

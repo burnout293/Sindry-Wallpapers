@@ -95,6 +95,68 @@
     <string name="percent_signed">%1$+d %%</string>
     <string name="times">× %1$s</string>
 
+    <!-- Lists -->
+    <string name="list_all">Tous les fonds</string>
+    <string name="list_favorites">Favoris</string>
+    <string name="list_new">Nouvelle liste</string>
+    <string name="list_default_name">Playlist %1$d</string>
+    <string name="list_name">Nom de la liste</string>
+    <string name="list_create">Créer</string>
+    <string name="list_use">Faire défiler</string>
+    <string name="list_in_use">Liste en cours</string>
+    <string name="list_pick">Choisir les fonds</string>
+    <string name="list_pick_hint">Touche les fonds à mettre dans « %1$s ».</string>
+    <string name="list_empty">Aucun fond dans cette liste pour l’instant.</string>
+    <string name="list_actions">Actions de la liste</string>
+    <string name="list_delete_explanation">Seule la liste disparaît. Ses fonds restent dans la bibliothèque.</string>
+    <string name="favorite_add">Ajouter aux favoris</string>
+    <string name="favorite_remove">Retirer des favoris</string>
+    <string name="lists">Mettre dans une liste</string>
+    <string name="lists_hint">Touche une liste pour y mettre ce fond, ou l’en retirer.</string>
+    <string name="rotation_title">Fonds à faire défiler</string>
+    <string name="rotation_explanation">La liste que parcourent le double appui et les tuiles.</string>
+    <string name="rotation_too_short">Il n’y a pas d’autre fond dans cette liste : le fond ne changera pas.</string>
+    <string name="rotation_manage">Gérer les listes</string>
+
+    <!-- Quick settings tiles: names of 13 letters at most, notes cut after 6 or so -->
+    <string name="tiles_title">Tuiles rapides</string>
+    <string name="tiles_explanation">Quatre boutons à mettre dans le volet d’Android, à côté du Wi-Fi. Touche une tuile pour changer son action, son nom et son icône.</string>
+    <string name="tiles_by_hand">Pour l’ajouter à la main : ouvre le volet d’Android et touche le crayon. Glisse ensuite la tuile parmi les autres.</string>
+    <string name="tile_number">Tuile %1$d</string>
+    <string name="tile_fourth">Fonds : 4</string>
+    <string name="tile_add">Ajouter au volet</string>
+    <string name="tile_added">Ajoutée</string>
+    <string name="tile_action">Action</string>
+    <string name="tile_icon">Icône</string>
+    <string name="tile_icon_number">Icône %1$d</string>
+    <string name="tile_next">Fond suivant</string>
+    <string name="tile_previous">Fond d’avant</string>
+    <string name="tile_random">Fond surprise</string>
+    <string name="tile_list">Autre liste</string>
+    <string name="tile_favorite">Fond favori</string>
+    <string name="tile_motion">Fond animé</string>
+    <string name="tile_sound">Son du fond</string>
+    <string name="tile_eco">Fond économe</string>
+    <string name="tile_none">Désactivé</string>
+    <string name="tile_next_hint">Passe au fond suivant de la liste en cours.</string>
+    <string name="tile_previous_hint">Revient au fond précédent de la liste en cours.</string>
+    <string name="tile_random_hint">Prend un fond au hasard dans la liste en cours.</string>
+    <string name="tile_list_hint">Passe à la liste suivante : tous les fonds, favoris, puis tes listes.</string>
+    <string name="tile_favorite_hint">Met le fond en place dans les favoris, ou l’en retire.</string>
+    <string name="tile_motion_hint">Fige le fond, ou le relance.</string>
+    <string name="tile_sound_hint">Coupe le son du fond, puis le remet au même volume.</string>
+    <string name="tile_eco_hint">Limite le fond à 15 images par seconde, puis revient à ton réglage.</string>
+    <string name="tile_none_hint">Cette tuile n’est pas proposée dans le volet.</string>
+    <string name="tile_not_in_place">Inactif</string>
+    <string name="tile_still">Fixe</string>
+    <string name="tile_battery">Batterie faible</string>
+    <string name="tile_frozen">Figé</string>
+    <string name="tile_moving">Animé</string>
+    <string name="tile_no_sound">Sans son</string>
+    <string name="tile_fps">%1$d i/s</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+
     <!-- Settings -->
     <string name="look">Apparence</string>
     <string name="style_glass">Verre flouté</string>

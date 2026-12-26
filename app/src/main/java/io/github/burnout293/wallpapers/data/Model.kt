@@ -1,5 +1,6 @@
 package io.github.burnout293.wallpapers.data
 
+import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
 enum class Kind { VIDEO, GIF, IMAGE, SCENE }
@@ -52,7 +53,20 @@ data class Wallpaper(
     val hasAudio: Boolean = false,
     val sizeBytes: Long = 0,
     val adjustments: Adjustments = Adjustments(),
-)
+    val favorite: Boolean = false,
+    /** What the sound tile turns back on. */
+    val volumeBefore: Float = 0.5f,
+) {
+    fun withSoundToggled(): Wallpaper {
+        val volume = adjustments.volume
+        return if (volume > 0f) copy(volumeBefore = volume, adjustments = adjustments.copy(volume = 0f))
+        else copy(adjustments = adjustments.copy(volume = volumeBefore))
+    }
+}
+
+/** Wallpapers put together by hand, in the order they were picked. */
+@Serializable
+data class Playlist(val id: String, val name: String, val wallpaperIds: List<String> = emptyList())
 
 enum class LowBatteryAction { FREEZE, SLOW, IGNORE }
 
@@ -61,6 +75,15 @@ enum class DoubleTap { NEXT, PAUSE, NOTHING }
 /** The three appearances shared by the Sindry apps. */
 enum class LookStyle { GLASS, INK, WALLPAPER }
 
+/** What a tile of the quick settings can do. */
+enum class TileAction { NEXT, PREVIOUS, RANDOM, LIST, FAVORITE, MOTION, SOUND, ECO, NONE }
+
+enum class TileIcon { NEXT, PREVIOUS, SHUFFLE, LIST, HEART, PAUSE, SOUND, LEAF, STAR, IMAGE, FILM, MOON, SUN, RAIN, WAVES, MOUNTAIN, ZAP }
+
+/** An empty [name] or no [icon]: those of the action. */
+@Serializable
+data class TileConfig(val action: TileAction = TileAction.NONE, val name: String = "", val icon: TileIcon? = null)
+
 @Serializable
 data class Settings(
     val lowBatteryAction: LowBatteryAction = LowBatteryAction.FREEZE,
@@ -68,7 +91,30 @@ data class Settings(
     val maxFps: Int = 30,
     val doubleTap: DoubleTap = DoubleTap.NEXT,
     val look: LookStyle = LookStyle.GLASS,
-)
+    /** What the "eco" tile goes back to. */
+    val usualFps: Int = 30,
+    val tiles: List<TileConfig> = DEFAULT_TILES,
+) {
+    val eco: Boolean get() = maxFps <= ECO_FPS
+
+    fun withFps(fps: Int): Settings = copy(
+        maxFps = fps,
+        usualFps = if (fps > ECO_FPS) fps else if (!eco) maxFps else usualFps,
+    )
+
+    fun withEcoToggled(): Settings = withFps(if (eco) usualFps else ECO_FPS)
+
+    fun tile(slot: Int): TileConfig = tiles.getOrNull(slot) ?: TileConfig()
+
+    fun withTile(slot: Int, tile: TileConfig): Settings =
+        copy(tiles = List(TILE_SLOTS) { if (it == slot) tile else tile(it) })
+
+    companion object {
+        const val ECO_FPS = 15
+        const val TILE_SLOTS = 4
+        val DEFAULT_TILES = listOf(TileAction.NEXT, TileAction.ECO, TileAction.SOUND, TileAction.NONE).map { TileConfig(it) }
+    }
+}
 
 @Serializable
 data class Library(
@@ -76,6 +122,9 @@ data class Library(
     val wallpapers: List<Wallpaper> = emptyList(),
     val activeId: String? = null,
     val settings: Settings = Settings(),
+    val playlists: List<Playlist> = emptyList(),
+    /** The list that "next wallpaper" goes through: [ALL], [FAVORITES] or a playlist. */
+    val rotation: String = ALL,
 ) {
     val active: Wallpaper? get() = find(activeId) ?: wallpapers.firstOrNull()
 
@@ -84,15 +133,68 @@ data class Library(
     fun withWallpaper(id: String, change: (Wallpaper) -> Wallpaper): Library =
         copy(wallpapers = wallpapers.map { if (it.id == id) change(it) else it })
 
-    fun withNextActive(): Library {
-        if (wallpapers.size < 2) return this
-        val index = wallpapers.indexOfFirst { it.id == active?.id }
-        return copy(activeId = wallpapers[(index + 1) % wallpapers.size].id)
+    fun playlist(id: String?): Playlist? = playlists.firstOrNull { it.id == id }
+
+    fun members(listId: String): List<Wallpaper> = when (listId) {
+        ALL -> wallpapers
+        FAVORITES -> wallpapers.filter { it.favorite }
+        else -> playlist(listId)?.wallpaperIds.orEmpty().mapNotNull(::find)
     }
 
+    /** False when the list holds nothing but the wallpaper already there. */
+    val canMoveOn: Boolean get() = members(rotation).any { it.id != active?.id }
+
+    fun withNextActive(): Library = stepped(1)
+
+    fun withPreviousActive(): Library = stepped(-1)
+
+    private fun stepped(by: Int): Library {
+        if (!canMoveOn) return this
+        val list = members(rotation)
+        val index = list.indexOfFirst { it.id == active?.id }
+        // From outside the list, enter by the end that comes first.
+        val target = if (index < 0) (if (by > 0) 0 else list.lastIndex) else (index + by).mod(list.size)
+        return copy(activeId = list[target].id)
+    }
+
+    fun withRandomActive(random: Random = Random): Library {
+        val others = members(rotation).filter { it.id != active?.id }
+        return if (others.isEmpty()) this else copy(activeId = others.random(random).id)
+    }
+
+    /** Lists worth going through, in display order. */
+    val filledLists: List<String> get() = (listOf(ALL, FAVORITES) + playlists.map { it.id }).filter { members(it).isNotEmpty() }
+
+    /** Goes through the next list, showing one of its wallpapers at once. */
+    fun withNextList(): Library {
+        val lists = filledLists
+        if (lists.isEmpty()) return this
+        val list = lists[(lists.indexOf(rotation) + 1) % lists.size]
+        val shown = active?.id
+        return copy(rotation = list, activeId = if (members(list).any { it.id == shown }) activeId else members(list).first().id)
+    }
+
+    fun withMembership(listId: String, wallpaperId: String, member: Boolean): Library = when (listId) {
+        ALL -> this
+        FAVORITES -> withWallpaper(wallpaperId) { it.copy(favorite = member) }
+        else -> withPlaylist(listId) {
+            it.copy(wallpaperIds = it.wallpaperIds - wallpaperId + if (member) listOf(wallpaperId) else emptyList())
+        }
+    }
+
+    fun withPlaylist(id: String, change: (Playlist) -> Playlist): Library =
+        copy(playlists = playlists.map { if (it.id == id) change(it) else it })
+
+    fun withoutPlaylist(id: String): Library =
+        copy(playlists = playlists.filterNot { it.id == id }, rotation = if (rotation == id) ALL else rotation)
+
     fun without(id: String): Library {
-        val next = if (activeId == id) withNextActive().activeId.takeIf { it != id } else activeId
-        return copy(wallpapers = wallpapers.filterNot { it.id == id }, activeId = next)
+        val next = if (activeId == id) copy(rotation = ALL).withNextActive().activeId.takeIf { it != id } else activeId
+        return copy(
+            wallpapers = wallpapers.filterNot { it.id == id },
+            activeId = next,
+            playlists = playlists.map { it.copy(wallpaperIds = it.wallpaperIds - id) },
+        )
     }
 
     /** Adds the built-in scenes that are missing, and drops imports whose file is gone. */
@@ -102,12 +204,20 @@ data class Library(
         }
         val missing = SCENES.keys.filter { id -> kept.none { it.id == id } }
             .map { Wallpaper(id = it, kind = Kind.SCENE, adjustments = SCENES.getValue(it)) }
-        return copy(wallpapers = kept + missing)
+        val all = kept + missing
+        val ids = all.mapTo(HashSet()) { it.id }
+        return copy(
+            wallpapers = all,
+            playlists = playlists.map { list -> list.copy(wallpaperIds = list.wallpaperIds.filter { it in ids }) },
+            rotation = rotation.takeIf { it == FAVORITES || playlist(it) != null } ?: ALL,
+        )
     }
 
     companion object {
         const val AURORA = "scene-aurora"
         const val RAIN = "scene-rain"
+        const val ALL = "all"
+        const val FAVORITES = "favorites"
 
         private val SCENES = mapOf(
             RAIN to Adjustments(palette = Palette.CREPUSCULE, intensity = 0.55f),

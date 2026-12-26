@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -12,7 +13,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,7 +36,14 @@ class LibraryStore(context: Context, scope: CoroutineScope) {
     private val _library = MutableStateFlow(load())
     val library: StateFlow<Library> = _library.asStateFlow()
 
+    /** Frozen by a double tap or a tile, until the wallpaper changes. */
+    val paused = MutableStateFlow(false)
+
     init {
+        scope.launch {
+            library.map { all -> all.active?.let { it.id to it.adjustments.palette } }
+                .distinctUntilChanged().drop(1).collect { paused.value = false }
+        }
         removeOrphans(_library.value)
         scope.launch(Dispatchers.IO) {
             _library.drop(1).collectLatest { latest ->
@@ -63,6 +73,14 @@ class LibraryStore(context: Context, scope: CoroutineScope) {
     fun activate(id: String) = _library.update { it.copy(activeId = id) }
 
     fun activateNext() = _library.update { it.withNextActive() }
+
+    fun change(how: (Library) -> Library) = _library.update(how)
+
+    fun createPlaylist(name: String, wallpaperIds: List<String> = emptyList()): String {
+        val playlist = Playlist(UUID.randomUUID().toString(), name, wallpaperIds)
+        _library.update { it.copy(playlists = it.playlists + playlist) }
+        return playlist.id
+    }
 
     fun changeSettings(change: (Settings) -> Settings) =
         _library.update { it.copy(settings = change(it.settings)) }

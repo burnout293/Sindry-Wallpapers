@@ -34,6 +34,11 @@
                 <data android:mimeType="video/*" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- A long press on one of the tiles. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service
@@ -47,6 +52,52 @@
             <meta-data
                 android:name="android.service.wallpaper"
                 android:resource="@xml/live_wallpaper" />
+        </service>
+
+        <!-- Never rename these classes: Android would drop the tiles from the panel. -->
+        <service
+            android:name=".tiles.FirstTile"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_next"
+            android:label="@string/tile_next"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".tiles.SecondTile"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_leaf"
+            android:label="@string/tile_eco"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".tiles.ThirdTile"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_sound"
+            android:label="@string/tile_sound"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".tiles.FourthTile"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_image"
+            android:label="@string/tile_fourth"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
     </application>
 </manifest>

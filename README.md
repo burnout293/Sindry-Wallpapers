@@ -25,6 +25,8 @@ Sindry.*
 | **Image** | luminosité, contraste, saturation |
 | **Import** | galerie, fichiers, bouton « Partager » d'une autre application, lien direct |
 | **Double appui** sur l'accueil | fond suivant, pause, ou rien |
+| **Listes** | favoris et playlists, pour choisir les fonds que « suivant » fait défiler |
+| **Tuiles rapides** | quatre boutons dans le volet d'Android : action, nom et icône au choix |
 | **Batterie faible** | figer, ralentir ou ne rien changer, sous un seuil réglable |
 | **Apparence** | verre flouté, encre ou couleurs du fond, comme dans Sindry Launcher |
 
@@ -48,6 +50,15 @@ Ensuite, changer de fond dans l'application suffit : Android ne redemande rien.
   Samsung), désactive ce geste dans les réglages de l'écran d'accueil.
 - **Xiaomi, Oppo, Vivo, Huawei…** : si le fond redevient fixe tout seul, retire l'application
   des restrictions de batterie (*Paramètres > Applications > Sindry Wallpapers > Batterie*).
+
+## Tuiles rapides
+
+*Paramètres > Tuiles rapides* : touche une tuile pour choisir son action, son nom et son icône,
+puis **Ajouter**. Avant Android 13, c'est à la main : ouvre le volet, touche le crayon et glisse la
+tuile. Au départ : fond suivant, fond économe, son du fond, et une quatrième désactivée.
+
+Un appui long sur une tuile mène à l'écran qui lui correspond. Dans la liste d'Android, une tuile
+pas encore ajoutée garde son nom d'origine, même si tu l'as changée.
 
 ## Limites connues
 
@@ -105,6 +116,7 @@ chacun à désinstaller l'application.
 | `engine/Compositor.kt`, `FrameMath.kt` | couleurs, vidéo HDR vers écran standard, cadrage |
 | `res/raw/scene_*.frag` | les scènes, en GLSL |
 | `data/` | bibliothèque (un fichier JSON), import, reconnaissance des formats |
+| `tiles/` | les quatre tuiles du volet d'Android : ce qu'elles montrent, ce qu'elles font |
 | `ui/Studio.kt` | l'écran principal ; panneaux et pages à côté |
 | `ui/Look.kt`, `Theme.kt`, `Controls.kt` | le style commun aux applications Sindry : couleurs, textes, boutons |
 | `ui/Backdrop.kt` | le verre : une copie minuscule et floutée de l'aperçu, posée derrière les panneaux |

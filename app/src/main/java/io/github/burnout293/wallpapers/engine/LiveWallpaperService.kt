@@ -32,8 +32,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The wallpaper as Android runs it: one engine per place it is shown (home, lock, system preview). */
@@ -49,7 +51,8 @@ class LiveWallpaperService : WallpaperService() {
         private val renderer = WallpaperRenderer(this@LiveWallpaperService, store)
 
         private val presence = MutableStateFlow(Presence())
-        private val pausedByUser = MutableStateFlow(false)
+        // Android's own preview always moves.
+        private val pausedByUser get() = if (isPreview) flowOf(false) else store.paused
         private var hiddenSince = 0L
 
         private val taps = DoubleTapDetector(
@@ -95,10 +98,7 @@ class LiveWallpaperService : WallpaperService() {
             scope.launch {
                 store.library.map { library -> library.active?.let { it.id to it.adjustments.palette } }
                     .distinctUntilChanged()
-                    .collect {
-                        pausedByUser.value = false
-                        if (Build.VERSION.SDK_INT >= 27) notifyColorsChanged()
-                    }
+                    .collect { if (Build.VERSION.SDK_INT >= 27) notifyColorsChanged() }
             }
         }
 
@@ -151,7 +151,7 @@ class LiveWallpaperService : WallpaperService() {
             if (isPreview || presence.value.locked) return
             when (store.library.value.settings.doubleTap) {
                 DoubleTap.NEXT -> store.activateNext()
-                DoubleTap.PAUSE -> pausedByUser.value = !pausedByUser.value
+                DoubleTap.PAUSE -> store.paused.update { !it }
                 DoubleTap.NOTHING -> Unit
             }
         }
