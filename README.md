@@ -28,6 +28,7 @@ Sindry.*
 | **Listes** | favoris et playlists, pour choisir les fonds que « suivant » fait défiler |
 | **Tuiles rapides** | quatre boutons dans le volet d'Android : action, nom et icône au choix |
 | **Batterie faible** | figer, ralentir ou ne rien changer, sous un seuil réglable |
+| **Mises à jour** | depuis la page GitHub : automatiques, annoncées, ou jamais |
 | **Apparence** | verre flouté, encre ou couleurs du fond, comme dans Sindry Launcher |
 
 Le fond se met en pause dès qu'il n'est plus visible, et rend le décodeur vidéo aux autres
@@ -60,6 +61,23 @@ tuile. Au départ : fond suivant, fond économe, son du fond, et une quatrième 
 Un appui long sur une tuile mène à l'écran qui lui correspond. Dans la liste d'Android, une tuile
 pas encore ajoutée garde son nom d'origine, même si tu l'as changée.
 
+## Mises à jour
+
+*Paramètres > Mises à jour* propose trois comportements :
+
+- **Prévenir** (au départ) : une fois par jour, l'application regarde la dernière version publiée ici
+  et l'annonce par une notification.
+- **Automatique** : elle la télécharge, en Wi-Fi sauf si tu acceptes les données mobiles, puis
+  l'installe quand l'écran est éteint, jamais pendant un import ou une découpe. Avant Android 12,
+  Android demande toujours de confirmer.
+- **Ne rien faire** : rien n'est demandé à GitHub, sauf avec « Vérifier maintenant ».
+
+Android demande une fois d'autoriser l'application à installer ses mises à jour. Un fichier qui ne
+vient pas de ce dépôt, qui a été modifié ou qui n'est pas signé avec la même clé est refusé.
+
+Une mise à jour coupe le fond quelques secondes, puis Android le relance. Sur un téléphone très lent
+(plus de 10 secondes), Android peut remettre son propre fond : il suffit de le choisir à nouveau.
+
 ## Limites connues
 
 - Les fichiers importés sont **copiés** dans l'application : ils prennent de la place, mais le
@@ -84,6 +102,7 @@ Il faut un JDK 17 ou plus récent et le SDK Android (Android Studio l'installe).
 ./gradlew assembleDebug          # APK d'essai, dans app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest      # tests unitaires
 ./gradlew lintDebug              # analyse statique
+./gradlew connectedDebugAndroidTest  # tests des mises à jour, sur un émulateur
 ```
 
 ### Publier une version
@@ -117,6 +136,7 @@ chacun à désinstaller l'application.
 | `res/raw/scene_*.frag` | les scènes, en GLSL |
 | `data/` | bibliothèque (un fichier JSON), import, reconnaissance des formats |
 | `tiles/` | les quatre tuiles du volet d'Android : ce qu'elles montrent, ce qu'elles font |
+| `update/` | les mises à jour depuis GitHub, communes aux applications Sindry |
 | `ui/Studio.kt` | l'écran principal ; panneaux et pages à côté |
 | `ui/Look.kt`, `Theme.kt`, `Controls.kt` | le style commun aux applications Sindry : couleurs, textes, boutons |
 | `ui/Backdrop.kt` | le verre : une copie minuscule et floutée de l'aperçu, posée derrière les panneaux |
