@@ -91,6 +91,7 @@ import io.github.burnout293.wallpapers.data.LookStyle
 import io.github.burnout293.wallpapers.data.Wallpaper
 import io.github.burnout293.wallpapers.engine.FrameMath
 import io.github.burnout293.wallpapers.engine.SystemWallpaper
+import io.github.burnout293.wallpapers.engine.WallpaperGuard
 import io.github.burnout293.wallpapers.tiles.Route
 import io.github.burnout293.wallpapers.tiles.TileSlots
 import io.github.burnout293.wallpapers.update.Updates
@@ -103,12 +104,12 @@ private enum class Screen { STUDIO, LIBRARY, SETTINGS }
 
 private enum class Tray { STRIP, ADD, ADJUST }
 
-private enum class Prompt { LINK, ACTIONS, RENAME, DELETE, LISTS, NEW_LIST, LIST_ACTIONS, RENAME_LIST, DELETE_LIST, TILE }
+private enum class Prompt { LINK, ACTIONS, RENAME, DELETE, LISTS, NEW_LIST, LIST_ACTIONS, RENAME_LIST, DELETE_LIST, TILE, LOST }
 
 /** The whole app: the selected wallpaper, live and full screen, with a tray to choose and tune it. */
 @Composable
 fun Studio(
-    store: LibraryStore, importer: Importer, tileSlots: TileSlots, updates: Updates, route: MutableStateFlow<Route?>,
+    store: LibraryStore, importer: Importer, tileSlots: TileSlots, updates: Updates, guard: WallpaperGuard, route: MutableStateFlow<Route?>,
     onTrimming: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -223,6 +224,14 @@ fun Studio(
                 tray = Tray.ADJUST
             }
         }
+    }
+
+    val lost by guard.lost.collectAsStateWithLifecycle()
+    LaunchedEffect(lost, wanted) {
+        // A tile or a notification leads somewhere first.
+        if (!lost || wanted != null) return@LaunchedEffect
+        guard.heard()
+        prompt = Prompt.LOST
     }
 
     BackHandler(prompt != null || screen != Screen.STUDIO || tray != Tray.STRIP || bare) {
@@ -369,6 +378,14 @@ fun Studio(
                         }
                     },
                 )
+                Prompt.LOST -> {
+                    SheetTitle(stringResource(R.string.lost_title))
+                    Explanation(stringResource(R.string.lost_explanation), Modifier.padding(top = 6.dp, bottom = 14.dp))
+                    PillButton(stringResource(R.string.lost_back), Modifier.fillMaxWidth(), main = true) {
+                        prompt = null
+                        if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
+                    }
+                }
                 Prompt.ACTIONS -> if (selected != null) {
                     SheetTitle(titleOf(selected))
                     Gap(8.dp)

@@ -9,11 +9,15 @@ import android.os.Build
 
 object SystemWallpaper {
     /** True when Android is currently showing our wallpaper, on the home or the lock screen. */
-    fun isInPlace(context: Context): Boolean {
+    fun isInPlace(context: Context): Boolean = places(context) != 0
+
+    /** [WallpaperManager.FLAG_SYSTEM], also when it covers both screens, and [WallpaperManager.FLAG_LOCK] when the lock screen has its own. */
+    fun places(context: Context): Int {
         val manager = WallpaperManager.getInstance(context)
         fun ours(info: android.app.WallpaperInfo?) = info?.packageName == context.packageName
-        if (ours(manager.wallpaperInfo)) return true
-        return Build.VERSION.SDK_INT >= 34 && ours(manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK))
+        val home = if (ours(manager.wallpaperInfo)) WallpaperManager.FLAG_SYSTEM else 0
+        val lock = Build.VERSION.SDK_INT >= 34 && ours(manager.getWallpaperInfo(WallpaperManager.FLAG_LOCK))
+        return if (lock) home or WallpaperManager.FLAG_LOCK else home
     }
 
     /** Only Android may set a live wallpaper: opens its confirmation screen. False if the phone has none. */

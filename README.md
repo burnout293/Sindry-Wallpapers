@@ -76,7 +76,8 @@ Android demande une fois d'autoriser l'application à installer ses mises à jou
 vient pas de ce dépôt, qui a été modifié ou qui n'est pas signé avec la même clé est refusé.
 
 Une mise à jour coupe le fond quelques secondes, puis Android le relance. Sur un téléphone très lent
-(plus de 10 secondes), Android peut remettre son propre fond : il suffit de le choisir à nouveau.
+(plus de 10 secondes), Android peut remettre son propre fond. L'application ne peut pas le reprendre
+seule : une minute après la mise à jour, elle te le dit et ouvre la page pour le remettre.
 
 ## Limites connues
 

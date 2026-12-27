@@ -8,6 +8,8 @@ import android.os.PowerManager
 import android.os.SystemClock
 import io.github.burnout293.wallpapers.data.Importer
 import io.github.burnout293.wallpapers.data.LibraryStore
+import io.github.burnout293.wallpapers.engine.SystemWallpaper
+import io.github.burnout293.wallpapers.engine.WallpaperGuard
 import io.github.burnout293.wallpapers.tiles.Route
 import io.github.burnout293.wallpapers.tiles.TileSlots
 import io.github.burnout293.wallpapers.update.UpdateHost
@@ -33,6 +35,9 @@ class WallpapersApp : Application(), UpdateHost {
     override lateinit var updates: Updates
         private set
 
+    lateinit var guard: WallpaperGuard
+        private set
+
     /** Screens of the app in front of the user. */
     private var shown = 0
     private var leftAt = 0L
@@ -47,12 +52,18 @@ class WallpapersApp : Application(), UpdateHost {
         tileSlots = TileSlots(this)
         scope.launch { store.library.map { it.settings.tiles }.distinctUntilChanged().collect(tileSlots::follow) }
         registerActivityLifecycleCallbacks(Screens())
+        val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        fun pageOf(route: Route) = PendingIntent.getActivity(this, route.ordinal, MainActivity.intentFor(this, route), PendingIntent.FLAG_IMMUTABLE)
+        guard = WallpaperGuard(
+            this, main, { SystemWallpaper.places(this) }, { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }, { shown > 0 }, { pageOf(Route.SET_WALLPAPER) },
+        )
+        guard.start()
         updates = Updates(
-            this, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            this, main,
             UpdateSetup(
                 getString(R.string.app_name), BuildConfig.VERSION_NAME, "burnout293/Sindry-Wallpapers", { "sindry-wallpapers-$it.apk" }, R.drawable.ic_image,
                 visible = { shown > 0 }, busy = ::busy,
-                page = { PendingIntent.getActivity(this, Route.UPDATES.ordinal, MainActivity.intentFor(this, Route.UPDATES), PendingIntent.FLAG_IMMUTABLE) },
+                page = { pageOf(Route.UPDATES) },
             ),
         )
         updates.start()
@@ -67,6 +78,7 @@ class WallpapersApp : Application(), UpdateHost {
     private inner class Screens : ActivityLifecycleCallbacks {
         override fun onActivityStarted(activity: Activity) {
             shown++
+            guard.look()
         }
 
         override fun onActivityStopped(activity: Activity) {

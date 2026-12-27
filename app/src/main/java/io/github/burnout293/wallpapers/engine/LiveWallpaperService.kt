@@ -68,6 +68,7 @@ class LiveWallpaperService : WallpaperService() {
 
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder)
+            if (!isPreview) (application as WallpapersApp).guard.arrived()
             ContextCompat.registerReceiver(
                 this@LiveWallpaperService, unlockReceiver,
                 IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED,
@@ -173,6 +174,7 @@ class LiveWallpaperService : WallpaperService() {
         }
 
         override fun onDestroy() {
+            if (!isPreview) (application as WallpapersApp).guard.left()
             unregisterReceiver(unlockReceiver)
             scope.cancel()
             renderer.release()

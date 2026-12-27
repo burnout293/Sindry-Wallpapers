@@ -83,6 +83,9 @@ class UpdatesTest {
         return JSONObject().put("tag_name", tag).put("body", "Des nouveautés").put("assets", JSONArray().put(file)).toString().encodeToByteArray()
     }
 
+    /** Whether the user let the app install files. Taking it back for real would stop the app, and the test with it. */
+    private var agreed = true
+
     @Before fun prepare() = clean()
 
     @After fun leave() {
@@ -105,6 +108,7 @@ class UpdatesTest {
             "Sindry Wallpapers", version, "burnout293/Sindry-Wallpapers", { "sindry-wallpapers-$it.apk" }, R.drawable.ic_image, { false }, { busy },
             { PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE) },
         ),
+        { agreed },
     ) { asked += it; Fake(it) }
 
     private fun Updates.day() = apply { runBlocking { withContext(Dispatchers.Main) { work(Updates.CHECK) } } }
@@ -193,6 +197,17 @@ class UpdatesTest {
         updates.day()
         assertEquals(1, asked.size)
         assertFalse(file.exists())
+    }
+
+    @Test fun withoutTheAgreementNothingIsDownloaded() {
+        agreed = false
+        val updates = updates()
+        updates.choose(UpdateMode.AUTO)
+        updates.day()
+        assertEquals("0.5.0", updates.state.value.found?.version)
+        assertEquals(1, asked.size)
+        assertFalse(file.exists())
+        assertNull(jobs.getPendingJob(Updates.INSTALL))
     }
 
     @Test fun doingNothingAsksNothing() {

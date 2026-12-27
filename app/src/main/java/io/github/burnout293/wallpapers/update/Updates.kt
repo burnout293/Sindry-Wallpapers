@@ -74,6 +74,7 @@ interface UpdateHost {
 /** Looks for a new version on GitHub, checks it and hands it to Android. */
 class Updates(
     private val context: Context, private val scope: CoroutineScope, private val setup: UpdateSetup,
+    private val agreed: () -> Boolean = context.packageManager::canRequestPackageInstalls,
     open: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection },
 ) {
     private val notes = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
@@ -93,7 +94,7 @@ class Updates(
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
     /** Whether the user let this app install files. Android asks for it once. */
-    val allowed: Boolean get() = context.packageManager.canRequestPackageInstalls()
+    val allowed: Boolean get() = agreed()
 
     /** To call when the app starts. */
     fun start() {
@@ -134,7 +135,8 @@ class Updates(
         if (mode == UpdateMode.OFF) return
         if (id == CHECK) check()
         val found = state.value.found ?: return
-        if (mode == UpdateMode.TELL) return tell(found)
+        // Without the agreement of the user, Android would only ask for it, then forget the file.
+        if (mode == UpdateMode.TELL || !allowed) return tell(found)
         // A file refused once would be refused every day, and a question already asked is not asked again.
         if (notes.getString("refused", null) != found.toJson() && notes.getString("asked", null) != found.version) install(alone = true)
     }

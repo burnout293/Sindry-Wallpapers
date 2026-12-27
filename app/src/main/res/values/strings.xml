@@ -190,7 +190,7 @@
     <string name="updates_auto">Automatique</string>
     <string name="updates_tell">Prévenir</string>
     <string name="updates_off">Ne rien faire</string>
-    <string name="updates_auto_hint">Une fois par jour, l’appli cherche une nouvelle version et l’installe quand l’écran est éteint. Ton fond revient tout seul.</string>
+    <string name="updates_auto_hint">Une fois par jour, l’appli cherche une nouvelle version et l’installe quand l’écran est éteint. Ton fond revient ensuite&#160;; si Android l’a retiré, l’appli te le dit.</string>
     <string name="updates_auto_hint_old">Une fois par jour, l’appli cherche une nouvelle version et la télécharge. Ton Android te demandera ensuite de confirmer l’installation.</string>
     <string name="updates_tell_hint">Une fois par jour, l’appli cherche une nouvelle version et te prévient. Rien n’est téléchargé sans toi.</string>
     <string name="updates_off_hint">L’appli ne cherche rien, sauf si tu touches «&#160;Vérifier maintenant&#160;».</string>
@@ -205,5 +205,11 @@
     <string name="updates_installing">Installation en cours. L’appli va se fermer.</string>
     <string name="updates_install">Installer (%1$d Mo)</string>
     <string name="updates_check">Vérifier maintenant</string>
+
+    <string name="lost_channel">Fond d’écran retiré</string>
+    <string name="lost_title">Android a retiré ton fond pendant la mise à jour</string>
+    <string name="lost_notice">Touche ici pour le remettre.</string>
+    <string name="lost_explanation">Il a mis trop de temps à revenir, et toi seul peux le remettre. Ta liste et tes réglages n’ont pas bougé.</string>
+    <string name="lost_back">Remettre mon fond</string>
     <string name="about_licences">Composants : AndroidX et Media3 (Apache 2.0), Kotlin (Apache 2.0), décodeur GIF de Glide (MIT, Apache 2.0), icônes Lucide (ISC), police Archivo (OFL 1.1).</string>
 </resources>
