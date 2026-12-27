@@ -16,10 +16,15 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.burnout293.wallpapers.BuildConfig
 import io.github.burnout293.wallpapers.R
 import io.github.burnout293.wallpapers.data.DoubleTap
 import io.github.burnout293.wallpapers.data.Library
@@ -37,6 +41,7 @@ import io.github.burnout293.wallpapers.data.LookStyle
 import io.github.burnout293.wallpapers.data.LowBatteryAction
 import io.github.burnout293.wallpapers.data.Settings
 import io.github.burnout293.wallpapers.tiles.TileSlots
+import io.github.burnout293.wallpapers.update.Updates
 import kotlin.math.roundToInt
 
 @Composable
@@ -61,6 +66,9 @@ fun Page(title: String, onBack: () -> Unit, background: Modifier, content: @Comp
 fun SettingsPage(
     library: Library,
     addedTiles: Set<Int>,
+    updates: Updates,
+    showUpdates: Boolean,
+    onUpdatesShown: () -> Unit,
     onChange: ((Settings) -> Settings) -> Unit,
     onRotation: (String) -> Unit,
     onLists: () -> Unit,
@@ -70,6 +78,15 @@ fun SettingsPage(
 ) =
     Page(stringResource(R.string.settings), onBack, Modifier.background(LocalLook.current.sheet)) {
         val settings = library.settings
+        val updatesPlace = remember { BringIntoViewRequester() }
+        LaunchedEffect(showUpdates) {
+            if (showUpdates) {
+                // The page has to be laid out first.
+                withFrameNanos { }
+                updatesPlace.bringIntoView()
+                onUpdatesShown()
+            }
+        }
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(
             Modifier
@@ -148,9 +165,12 @@ fun SettingsPage(
 
             Section(stringResource(R.string.lock_title), stringResource(R.string.lock_explanation)) {}
 
+            Column(Modifier.bringIntoViewRequester(updatesPlace)) {
+                Section(stringResource(R.string.updates_title), stringResource(R.string.updates_explanation)) { UpdatesSettings(updates) }
+            }
+
             Section(stringResource(R.string.about_title)) {
                 val used = library.wallpapers.sumOf { it.sizeBytes }
-                Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = Type.small)
                 Text(stringResource(R.string.about_storage, formatSize(LocalContext.current, used)), style = Type.small)
                 Gap(8.dp)
                 Explanation(stringResource(R.string.about_private))

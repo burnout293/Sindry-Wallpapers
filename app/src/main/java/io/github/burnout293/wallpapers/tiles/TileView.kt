@@ -15,8 +15,8 @@ import io.github.burnout293.wallpapers.ui.listName
 import io.github.burnout293.wallpapers.ui.titleOf
 import kotlin.math.roundToInt
 
-/** Places of the app a tile can lead to. */
-enum class Route { SET_WALLPAPER, LISTS, SOUND, SETTINGS }
+/** Places of the app a tile or a notification can lead to. */
+enum class Route { SET_WALLPAPER, LISTS, SOUND, SETTINGS, UPDATES }
 
 /** Everything the tiles depend on. */
 data class Situation(

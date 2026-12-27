@@ -47,6 +47,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -92,6 +93,7 @@ import io.github.burnout293.wallpapers.engine.FrameMath
 import io.github.burnout293.wallpapers.engine.SystemWallpaper
 import io.github.burnout293.wallpapers.tiles.Route
 import io.github.burnout293.wallpapers.tiles.TileSlots
+import io.github.burnout293.wallpapers.update.Updates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -105,7 +107,10 @@ private enum class Prompt { LINK, ACTIONS, RENAME, DELETE, LISTS, NEW_LIST, LIST
 
 /** The whole app: the selected wallpaper, live and full screen, with a tray to choose and tune it. */
 @Composable
-fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route: MutableStateFlow<Route?>) {
+fun Studio(
+    store: LibraryStore, importer: Importer, tileSlots: TileSlots, updates: Updates, route: MutableStateFlow<Route?>,
+    onTrimming: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -194,6 +199,7 @@ fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route:
         }
     }
 
+    var showUpdates by remember { mutableStateOf(false) }
     val wanted by route.collectAsStateWithLifecycle()
     LaunchedEffect(wanted) {
         val target = wanted ?: return@LaunchedEffect
@@ -207,6 +213,10 @@ fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route:
             Route.SET_WALLPAPER -> if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
             Route.LISTS -> openLists()
             Route.SETTINGS -> screen = Screen.SETTINGS
+            Route.UPDATES -> {
+                showUpdates = true
+                screen = Screen.SETTINGS
+            }
             Route.SOUND -> {
                 selectedId = library.active?.id
                 startOnSound = true
@@ -223,6 +233,12 @@ fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route:
             bare -> bare = false
             else -> tray = Tray.STRIP
         }
+    }
+
+    val trimming = tray == Tray.ADJUST && selected?.kind == Kind.VIDEO
+    DisposableEffect(trimming) {
+        onTrimming(trimming)
+        onDispose { onTrimming(false) }
     }
 
     val style = library.settings.look
@@ -324,7 +340,7 @@ fun Studio(store: LibraryStore, importer: Importer, tileSlots: TileSlots, route:
         }
         AnimatedVisibility(screen == Screen.SETTINGS, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
             SettingsPage(
-                library, addedTiles, store::changeSettings,
+                library, addedTiles, updates, showUpdates, onUpdatesShown = { showUpdates = false }, store::changeSettings,
                 onRotation = { list -> store.change { it.copy(rotation = list) } },
                 onLists = ::openLists,
                 onTile = {

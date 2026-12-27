@@ -2,8 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only used to download a file from a link the user pastes. -->
+    <!-- Downloads a file from a link the user pastes, and looks for new versions of this app. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The daily look at new versions: on the wanted network, even after a restart. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Asked for only when the user chooses what to do of new versions. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Installs a new version of this app, from its own releases on GitHub. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
@@ -53,6 +61,19 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/live_wallpaper" />
         </service>
+
+        <service
+            android:name=".update.UpdateWork"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".update.UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Never rename these classes: Android would drop the tiles from the panel. -->
         <service

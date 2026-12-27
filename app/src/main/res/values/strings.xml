@@ -183,6 +183,27 @@
     <string name="about_title">À propos</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_storage">Fonds importés : %1$s</string>
-    <string name="about_private">Aucun compte, aucune publicité, aucune mesure d’audience. Internet ne sert qu’à télécharger les liens que tu colles.</string>
+    <string name="about_private">Aucun compte, aucune publicité, aucune mesure d’audience. Internet ne sert qu’à télécharger les liens que tu colles et à chercher les nouvelles versions sur GitHub.</string>
+
+    <string name="updates_title">Mises à jour</string>
+    <string name="updates_explanation">Les nouvelles versions viennent de la page de Sindry Wallpapers sur GitHub.</string>
+    <string name="updates_auto">Automatique</string>
+    <string name="updates_tell">Prévenir</string>
+    <string name="updates_off">Ne rien faire</string>
+    <string name="updates_auto_hint">Une fois par jour, l’appli cherche une nouvelle version et l’installe quand l’écran est éteint. Ton fond revient tout seul.</string>
+    <string name="updates_auto_hint_old">Une fois par jour, l’appli cherche une nouvelle version et la télécharge. Ton Android te demandera ensuite de confirmer l’installation.</string>
+    <string name="updates_tell_hint">Une fois par jour, l’appli cherche une nouvelle version et te prévient. Rien n’est téléchargé sans toi.</string>
+    <string name="updates_off_hint">L’appli ne cherche rien, sauf si tu touches « Vérifier maintenant ».</string>
+    <string name="updates_mobile">Utiliser les données mobiles</string>
+    <string name="updates_silent">Android bloque les notifications : la nouvelle version sera seulement annoncée ici.</string>
+    <string name="updates_allow_notices">Autoriser les notifications</string>
+    <string name="updates_agreement">Android veut d’abord ton accord pour que Sindry Wallpapers installe ses mises à jour. Active « Autoriser cette source », puis reviens ici.</string>
+    <string name="updates_agree">Donner mon accord</string>
+    <string name="updates_found">La version %1$s est disponible.</string>
+    <string name="updates_checking">Recherche en cours…</string>
+    <string name="updates_loading">Téléchargement, %1$d %%</string>
+    <string name="updates_installing">Installation en cours. L’appli va se fermer.</string>
+    <string name="updates_install">Installer (%1$d Mo)</string>
+    <string name="updates_check">Vérifier maintenant</string>
     <string name="about_licences">Composants : AndroidX et Media3 (Apache 2.0), Kotlin (Apache 2.0), décodeur GIF de Glide (MIT, Apache 2.0), icônes Lucide (ISC), police Archivo (OFL 1.1).</string>
 </resources>
