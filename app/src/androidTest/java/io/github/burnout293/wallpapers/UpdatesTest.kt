@@ -241,8 +241,8 @@ class UpdatesTest {
         val expected = setOf(
             "INTERNET", "ACCESS_NETWORK_STATE", "RECEIVE_BOOT_COMPLETED", "POST_NOTIFICATIONS", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION",
         )
-        // The test tools add their own to the debug app.
-        assertEquals(expected, wanted - setOf("REORDER_TASKS"))
+        // The last one comes with the video player.
+        assertEquals(expected + "WAKE_LOCK", wanted)
     }
 
     private companion object {
