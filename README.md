@@ -122,9 +122,16 @@ chacun à désinstaller l'application.
   keyPassword=…
   ```
 
-- **Sur GitHub** : enregistre les secrets `KEYSTORE_BASE64` (`base64 -w0 release.jks`),
-  `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD` dans *Settings > Secrets and variables >
-  Actions*, puis pousse une étiquette : `git tag v0.1.0 && git push origin v0.1.0`.
+### Publier avec GitHub
+
+Une seule fois : enregistre le secret `SIGNATURE_ZIP` (le fichier de la clé, en base64) dans
+*Settings > Secrets and variables > Actions*. Un secret est chiffré et n'est montré à personne ; la clé,
+elle, ne va jamais dans les fichiers du dépôt ni dans une version publiée.
+
+Ensuite, à chaque version : onglet *Actions*, *Publier*, *Run workflow*. GitHub teste, signe, contrôle
+et publie la version écrite dans `app/build.gradle.kts`, avec le texte de `nouveautes/<version>.md` s'il
+existe. Il garde les 3 derniers correctifs, la dernière version de la mineure précédente et celle de la
+majeure précédente. Une version déjà publiée n'est jamais remplacée.
 
 ## Le code
 

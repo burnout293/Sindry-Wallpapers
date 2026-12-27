@@ -1,0 +1,108 @@
+# Fabrique l'APK signé de la version écrite dans app/build.gradle.kts et le publie.
+# Se lance à la main seulement : onglet Actions, « Publier », « Run workflow ».
+# Demande un secret, SIGNATURE_ZIP : le fichier cle-de-signature-PRIVEE.zip en base64.
+name: Publier
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publier
+
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Sortir la clé du coffre
+        env:
+          SIGNATURE_ZIP: ${{ secrets.SIGNATURE_ZIP }}
+        run: |
+          if [ -z "$SIGNATURE_ZIP" ]; then
+            echo "::error::Le secret SIGNATURE_ZIP manque : Settings, Secrets and variables, Actions, New repository secret."
+            exit 1
+          fi
+          if ! printf '%s' "$SIGNATURE_ZIP" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/cle.zip" 2>/dev/null ||
+             ! unzip -qjo "$RUNNER_TEMP/cle.zip" release.jks keystore.properties -d . 2>/dev/null; then
+            echo "::error::Le secret SIGNATURE_ZIP n'est pas le fichier cle-de-signature-PRIVEE.zip en base64. Recopie-le."
+            exit 1
+          fi
+          rm "$RUNNER_TEMP/cle.zip"
+          # Jamais dans le journal, même par accident.
+          grep -E '^(store|key)Password=' keystore.properties | cut -d= -f2- | tr -d '\r' | while read -r mot; do echo "::add-mask::$mot"; done
+
+      - name: Tester et fabriquer
+        run: |
+          taches="testDebugUnitTest assembleRelease"
+          if grep -q 'create("light")' app/build.gradle.kts; then taches="$taches assembleLight"; fi
+          ./gradlew --console=plain $taches
+
+      - name: Contrôler la signature et la version
+        run: |
+          outils=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          appli=$(basename "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          version=$(sed -nE 's/^ *versionName = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle.kts | head -1)
+          [ -n "$version" ] || { echo "::error::Version introuvable dans app/build.gradle.kts."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/apk"
+          for apk in app/build/outputs/apk/{release,light}/*.apk; do
+            [ -f "$apk" ] || continue
+            nom=$("$outils/aapt2" dump badging "$apk" | sed -nE "s/^package:.*versionName='([^']*)'.*/\1/p")
+            case "$nom" in "$version" | "$version-legere") ;; *) echo "::error::L'APK porte la version $nom au lieu de $version."; exit 1 ;; esac
+            # Une autre clé rendrait la mise à jour impossible à installer.
+            if ! "$outils/apksigner" verify --print-certs "$apk" | grep -qE 'SHA-256 digest: cca1328832a6'; then
+              echo "::error::L'APK n'est pas signé avec la clé des applis Sindry."
+              exit 1
+            fi
+            cp "$apk" "$RUNNER_TEMP/apk/$appli-$nom.apk"
+          done
+          [ -f "$RUNNER_TEMP/apk/$appli-$version.apk" ] || { echo "::error::Aucun APK fabriqué."; exit 1; }
+          echo "version=$version" >> "$GITHUB_ENV"
+          (cd "$RUNNER_TEMP/apk" && sha256sum *.apk)
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -f release.jks keystore.properties "$RUNNER_TEMP/cle.zip"
+
+      - name: Publier
+        id: publier
+        run: |
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::La version $version est déjà publiée : rien n'a été changé. La clé de signature fonctionne."
+            exit 0
+          fi
+          if [ -f "nouveautes/$version.md" ]; then notes=(--notes-file "nouveautes/$version.md"); else notes=(--generate-notes); fi
+          gh release create "v$version" "$RUNNER_TEMP"/apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$version" "${notes[@]}" --latest
+          echo "::notice::Version $version publiée."
+          echo "fait=oui" >> "$GITHUB_OUTPUT"
+
+      # Garde les 3 derniers correctifs, la dernière version de la mineure précédente et celle de la majeure précédente.
+      - name: Retirer les anciennes versions
+        if: steps.publier.outputs.fait == 'oui'
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --exclude-drafts --json tagName --jq '.[].tagName' | python3 -c '
+          import re, sys
+          toutes = sorted((tuple(map(int, m.groups())) for m in (re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", l.strip()) for l in sys.stdin) if m), reverse=True)
+          if toutes:
+              M, m, _ = toutes[0]
+              garder = [v for v in toutes if v[:2] == (M, m)][:3]
+              garder += [v for v in toutes if v[0] == M and v[1] < m][:1]
+              garder += [v for v in toutes if v[0] < M][:1]
+              for v in toutes:
+                  if v not in garder: print("v%d.%d.%d" % v)
+          ' > "$RUNNER_TEMP/retirer"
+          while read -r ancienne; do
+            gh release delete "$ancienne" --repo "$GITHUB_REPOSITORY" --yes < /dev/null
+            echo "::notice::$ancienne retirée ; son code reste dans le dépôt."
+          done < "$RUNNER_TEMP/retirer"
