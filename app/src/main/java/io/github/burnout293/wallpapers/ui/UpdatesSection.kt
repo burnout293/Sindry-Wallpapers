@@ -64,29 +64,36 @@ fun UpdatesTopic(updates: Updates) {
         }
     }
 
-    TopicPart(null, stringResource(R.string.updates_explanation)) {
-        RadioLines(
-            listOf(
-                Choice(UpdateMode.AUTO, stringResource(R.string.updates_auto), stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.updates_auto_hint else R.string.updates_auto_hint_old)),
-                Choice(UpdateMode.TELL, stringResource(R.string.updates_tell), stringResource(R.string.updates_tell_hint)),
-                Choice(UpdateMode.OFF, stringResource(R.string.updates_off), stringResource(R.string.updates_off_hint)),
-            ),
-            now.mode,
-        ) { mode ->
-            updates.choose(mode)
-            if (mode != UpdateMode.OFF && !canNotify && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    if (now.relayed) {
+        TopicPart(null, stringResource(R.string.updates_core)) {
+            Explanation(stringResource(R.string.updates_core_kept, stringResource(now.mode.text)), Modifier.padding(bottom = 14.dp))
+            OpenCore()
         }
-        if (now.mode == UpdateMode.AUTO) SwitchLine(stringResource(R.string.updates_mobile), now.mobile, updates::useMobile)
-        if (now.mode == UpdateMode.TELL && !canNotify) {
-            Text(stringResource(R.string.updates_silent), Modifier.padding(vertical = 8.dp), style = Type.small)
-            PillButton(stringResource(R.string.updates_allow_notices)) {
-                context.open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    } else {
+        TopicPart(null, stringResource(R.string.updates_explanation)) {
+            RadioLines(
+                listOf(
+                    Choice(UpdateMode.AUTO, stringResource(R.string.updates_auto), stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.updates_auto_hint else R.string.updates_auto_hint_old)),
+                    Choice(UpdateMode.TELL, stringResource(R.string.updates_tell), stringResource(R.string.updates_tell_hint)),
+                    Choice(UpdateMode.OFF, stringResource(R.string.updates_off), stringResource(R.string.updates_off_hint)),
+                ),
+                now.mode,
+            ) { mode ->
+                updates.choose(mode)
+                if (mode != UpdateMode.OFF && !canNotify && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-        }
-        if (!canInstall && (wanted || now.mode == UpdateMode.AUTO)) {
-            Text(stringResource(R.string.updates_agreement), Modifier.padding(vertical = 8.dp), style = Type.small)
-            PillButton(stringResource(R.string.updates_agree), glyph = R.drawable.ic_settings) {
-                context.open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+            if (now.mode == UpdateMode.AUTO) SwitchLine(stringResource(R.string.updates_mobile), now.mobile, updates::useMobile)
+            if (now.mode == UpdateMode.TELL && !canNotify) {
+                Text(stringResource(R.string.updates_silent), Modifier.padding(vertical = 8.dp), style = Type.small)
+                PillButton(stringResource(R.string.updates_allow_notices)) {
+                    context.open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                }
+            }
+            if (!canInstall && (wanted || now.mode == UpdateMode.AUTO)) {
+                Text(stringResource(R.string.updates_agreement), Modifier.padding(vertical = 8.dp), style = Type.small)
+                PillButton(stringResource(R.string.updates_agree), glyph = R.drawable.ic_settings) {
+                    context.open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+                }
             }
         }
     }
@@ -94,6 +101,7 @@ fun UpdatesTopic(updates: Updates) {
     TopicPart(R.string.updates_installed) {
         val found = now.found
         Text("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", Modifier.padding(bottom = 6.dp), style = Type.strong)
+        if (now.relayed) return@TopicPart
         if (found != null) {
             Text(stringResource(R.string.updates_found, found.version), Modifier.padding(bottom = 6.dp), style = Type.small)
             if (found.notes.isNotEmpty()) Explanation(found.notes, Modifier.padding(bottom = 8.dp))

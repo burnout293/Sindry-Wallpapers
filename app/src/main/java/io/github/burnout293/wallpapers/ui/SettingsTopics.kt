@@ -45,6 +45,7 @@ import io.github.burnout293.wallpapers.data.LookStyle
 import io.github.burnout293.wallpapers.data.LowBatteryAction
 import io.github.burnout293.wallpapers.data.Settings
 import io.github.burnout293.wallpapers.data.TileAction
+import io.github.burnout293.wallpapers.link.Hub
 import io.github.burnout293.wallpapers.tiles.TileSlots
 import io.github.burnout293.wallpapers.update.UpdateMode
 import io.github.burnout293.wallpapers.update.Updates
@@ -59,7 +60,7 @@ private val LookStyle.label: Int
         LookStyle.WALLPAPER -> R.string.style_wallpaper
     }
 
-private val UpdateMode.text: Int
+val UpdateMode.text: Int
     get() = when (this) {
         UpdateMode.AUTO -> R.string.updates_auto
         UpdateMode.TELL -> R.string.updates_tell
@@ -72,7 +73,7 @@ private fun importedSize(library: Library) =
 
 /** What a page is set to, under its name in the list. */
 @Composable
-fun stateOf(topic: Topic, library: Library, addedTiles: Set<Int>, updates: Updates): String {
+fun stateOf(topic: Topic, library: Library, addedTiles: Set<Int>, updates: Updates, shared: Boolean): String {
     val settings = library.settings
     return when (topic) {
         Topic.BATTERY -> {
@@ -96,14 +97,16 @@ fun stateOf(topic: Topic, library: Library, addedTiles: Set<Int>, updates: Updat
             ),
         )
         Topic.LOCK -> stringResource(R.string.topic_lock_state)
-        Topic.LOOK -> stringResource(settings.look.label)
+        Topic.LOOK -> stringResource(if (shared) R.string.look_core_state else settings.look.label)
         Topic.TILES -> if (addedTiles.isEmpty()) stringResource(R.string.topic_tiles_none) else pluralStringResource(R.plurals.topic_tiles_state, addedTiles.size, addedTiles.size)
         Topic.UPDATES -> {
             val now by updates.state.collectAsStateWithLifecycle()
             val found = now.found
-            if (found != null) stringResource(R.string.topic_updates_found, stringResource(now.mode.text), found.version)
+            if (now.relayed) stringResource(R.string.updates_core_state)
+            else if (found != null) stringResource(R.string.topic_updates_found, stringResource(now.mode.text), found.version)
             else stringResource(R.string.topic_updates_state, stringResource(now.mode.text), BuildConfig.VERSION_NAME)
         }
+        Topic.BACKUP -> stringResource(R.string.backup_state)
         Topic.ABOUT -> importedSize(library)
     }
 }
@@ -193,6 +196,19 @@ fun LookTopic(chosen: LookStyle, mainColor: Int?, onChoose: (LookStyle) -> Unit)
         LookStyle.WALLPAPER -> R.string.style_wallpaper_hint
     }
     Explanation(stringResource(hint), Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+/** Sindry Core gives its look to all the apps. The one [chosen] here waits. */
+@Composable
+fun SharedLookTopic(chosen: LookStyle) = TopicPart(null, stringResource(R.string.look_core)) {
+    Explanation(stringResource(R.string.look_core_kept, stringResource(chosen.label)), Modifier.padding(bottom = 14.dp))
+    OpenCore()
+}
+
+@Composable
+fun OpenCore() {
+    val context = LocalContext.current
+    PillButton(stringResource(R.string.core_open), main = true) { context.packageManager.getLaunchIntentForPackage(Hub.CORE)?.let(context::open) }
 }
 
 @Composable

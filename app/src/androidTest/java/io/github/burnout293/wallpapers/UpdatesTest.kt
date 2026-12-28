@@ -86,6 +86,9 @@ class UpdatesTest {
     /** Whether the user let the app install files. Taking it back for real would stop the app, and the test with it. */
     private var agreed = true
 
+    /** What Sindry Core would answer. */
+    private var relays = false
+
     @Before fun prepare() = clean()
 
     @After fun leave() {
@@ -107,6 +110,7 @@ class UpdatesTest {
         UpdateSetup(
             "Sindry Wallpapers", version, "burnout293/Sindry-Wallpapers", { "sindry-wallpapers-$it.apk" }, R.drawable.ic_image, { false }, { busy },
             { PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE) },
+            relays = { relays }, relayed = { relays },
         ),
         { agreed },
     ) { asked += it; Fake(it) }
@@ -220,6 +224,30 @@ class UpdatesTest {
         assertTrue(asked.isEmpty())
         updates().start()
         assertNull("remembered", jobs.getPendingJob(Updates.CHECK))
+    }
+
+    @Test fun nothingIsDoneWhileAnotherAppTakesCare() {
+        relays = true
+        val updates = updates()
+        updates.choose(UpdateMode.AUTO)
+        updates.start()
+        updates.day()
+        instrumentation.runOnMainSync {
+            updates.checkNow()
+            updates.installNow()
+        }
+        Thread.sleep(500)
+        assertTrue(asked.isEmpty())
+        assertTrue(updates.state.value.relayed)
+        assertEquals(UpdateStep.NONE, updates.state.value.step)
+        assertEquals("kept", UpdateMode.AUTO, updates.state.value.mode)
+        assertNotNull("to ask again tomorrow", jobs.getPendingJob(Updates.CHECK))
+        // Core leaves: the app takes over by itself.
+        relays = false
+        agreed = false
+        updates.day()
+        assertFalse(updates.state.value.relayed)
+        assertEquals("0.5.0", updates.state.value.found?.version)
     }
 
     @Test fun aRefusedFileIsNotDownloadedEveryDay() {

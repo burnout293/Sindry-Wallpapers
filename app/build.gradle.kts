@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.burnout293.wallpapers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.4.0"
+        versionCode = 7
+        versionName = "0.5.0"
 
         // What is new, shown in the settings: the same text as on GitHub.
         val news = rootProject.file("nouveautes/$versionName.md").takeIf { it.exists() }?.readText()?.trim().orEmpty()

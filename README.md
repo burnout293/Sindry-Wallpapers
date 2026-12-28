@@ -79,6 +79,18 @@ Une mise à jour coupe le fond quelques secondes, puis Android le relance. Sur u
 (plus de 10 secondes), Android peut remettre son propre fond. L'application ne peut pas le reprendre
 seule : une minute après la mise à jour, elle te le dit et ouvre la page pour le remettre.
 
+## Sauvegarde
+
+*Réglages > Sauvegarde* écrit les réglages, les favoris et les playlists dans un fichier, et les reprend.
+Les vidéos, les images et le cadrage de chaque fond n'y sont pas. Un fond qui n'est pas sur le téléphone est
+laissé de côté, et le fond en place ne change pas.
+
+## Avec Sindry Core
+
+Sindry Core est facultative : sans elle, rien ne change. Quand elle est installée et signée avec la même
+clé, elle peut s'occuper des mises à jour, donner son style à l'interface (jamais au fond d'écran) et
+sauvegarder les réglages. Les choix faits ici sont gardés et reviennent dès qu'elle ne s'en occupe plus.
+
 ## Limites connues
 
 - Les fichiers importés sont **copiés** dans l'application : ils prennent de la place, mais le
@@ -91,7 +103,7 @@ seule : une minute après la mise à jour, elle te le dit et ouvre la page pour 
 
 ## Prévu ensuite
 
-- Playlists et changement automatique (au déverrouillage, toutes les X minutes, chaque jour)
+- Changement automatique (au déverrouillage, toutes les X minutes, chaque jour)
 - Un fond différent pour l'accueil et le verrouillage
 - D'autres scènes
 
@@ -103,7 +115,7 @@ Il faut un JDK 17 ou plus récent et le SDK Android (Android Studio l'installe).
 ./gradlew assembleDebug          # APK d'essai, dans app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest      # tests unitaires
 ./gradlew lintDebug              # analyse statique
-./gradlew connectedDebugAndroidTest  # tests des mises à jour, sur un émulateur
+./gradlew connectedDebugAndroidTest  # mises à jour et lien avec Sindry Core, sur un émulateur
 ```
 
 ### Publier une version
@@ -145,6 +157,9 @@ majeure précédente. Une version déjà publiée n'est jamais remplacée.
 | `data/` | bibliothèque (un fichier JSON), import, reconnaissance des formats |
 | `tiles/` | les quatre tuiles du volet d'Android : ce qu'elles montrent, ce qu'elles font |
 | `update/` | les mises à jour depuis GitHub, communes aux applications Sindry |
+| `link/`, `CoreLink.kt`, `SharedLook.kt` | le lien avec Sindry Core ; `link/` est commun aux applications Sindry |
+| `data/Backup.kt`, `Backups.kt` | la sauvegarde des réglages, des favoris et des playlists |
+| `ui/SettingsPage.kt`, `SettingsTopics.kt`, `Finding.kt` | les réglages : la liste, les pages, la recherche |
 | `ui/Studio.kt` | l'écran principal ; panneaux et pages à côté |
 | `ui/Look.kt`, `Theme.kt`, `Controls.kt` | le style commun aux applications Sindry : couleurs, textes, boutons |
 | `ui/Backdrop.kt` | le verre : une copie minuscule et floutée de l'aperçu, posée derrière les panneaux |

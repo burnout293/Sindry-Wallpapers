@@ -80,7 +80,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.burnout293.wallpapers.Backups
 import io.github.burnout293.wallpapers.R
+import io.github.burnout293.wallpapers.SharedLook
 import io.github.burnout293.wallpapers.data.ImportOutcome
 import io.github.burnout293.wallpapers.data.ImportProblem
 import io.github.burnout293.wallpapers.data.Importer
@@ -109,7 +111,7 @@ private enum class Prompt { LINK, ACTIONS, RENAME, DELETE, LISTS, NEW_LIST, LIST
 /** The whole app: the selected wallpaper, live and full screen, with a tray to choose and tune it. */
 @Composable
 fun Studio(
-    store: LibraryStore, importer: Importer, tileSlots: TileSlots, updates: Updates, guard: WallpaperGuard, route: MutableStateFlow<Route?>,
+    store: LibraryStore, importer: Importer, tileSlots: TileSlots, updates: Updates, guard: WallpaperGuard, backups: Backups, sharedLook: SharedLook, route: MutableStateFlow<Route?>,
     onTrimming: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -264,14 +266,16 @@ fun Studio(
         onDispose { onTrimming(false) }
     }
 
-    val style = library.settings.look
+    val shared by sharedLook.common.collectAsStateWithLifecycle()
+    val style = shared?.style ?: library.settings.look
     val pictureColor by produceState<Int?>(null, style, selected?.id, screen == Screen.SETTINGS) {
         // The settings show what each style would do.
         value = if ((style == LookStyle.WALLPAPER || screen == Screen.SETTINGS) && selected != null && selected.kind != Kind.SCENE) withContext(Dispatchers.IO) { mainColorOf(store, selected) } else null
     }
     // The colour of a scene is known at once: no flash of another one when the app opens.
     val mainColor = if (selected?.kind == Kind.SCENE) selected.adjustments.palette.a else pictureColor
-    val look = remember(style, mainColor) { Look.of(style, mainColor) }
+    val lookColor = shared?.color ?: mainColor
+    val look = remember(style, lookColor) { Look.of(style, lookColor) }
     val backdrop = remember { Backdrop() }
     SideEffect { backdrop.wanted = look.glass && !bare && screen == Screen.STUDIO }
 
@@ -363,14 +367,14 @@ fun Studio(
             )
         }
         AnimatedVisibility(screen == Screen.SETTINGS, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            SettingsPage(settingsPlace, { stateOf(it, library, addedTiles, updates) }, onBack = { screen = Screen.STUDIO }) { topic ->
+            SettingsPage(settingsPlace, { stateOf(it, library, addedTiles, updates, shared != null) }, onBack = { screen = Screen.STUDIO }) { topic ->
                 when (topic) {
                     Topic.BATTERY -> BatteryTopic(library.settings, store::changeSettings)
                     Topic.ROTATION -> RotationTopic(
                         library, onRotation = { list -> store.change { it.copy(rotation = list) } }, onLists = { openLists(fromSettings = true) }, store::changeSettings,
                     )
                     Topic.LOCK -> LockTopic(mainColor) { if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper)) }
-                    Topic.LOOK -> LookTopic(style, mainColor) { chosen -> store.changeSettings { it.copy(look = chosen) } }
+                    Topic.LOOK -> if (shared != null) SharedLookTopic(library.settings.look) else LookTopic(style, mainColor) { chosen -> store.changeSettings { it.copy(look = chosen) } }
                     Topic.TILES -> TilesTopic(
                         library.settings, addedTiles,
                         onTile = {
@@ -380,6 +384,7 @@ fun Studio(
                         onAddTile = ::addTile,
                     )
                     Topic.UPDATES -> UpdatesTopic(updates)
+                    Topic.BACKUP -> BackupTopic(backups, ::say)
                     Topic.ABOUT -> AboutTopic(library)
                 }
             }

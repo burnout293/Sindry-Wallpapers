@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- Sindry Core, when it is there. -->
+    <queries><package android:name="io.github.burnout293.core" /></queries>
+
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
 
@@ -61,6 +64,13 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/live_wallpaper" />
         </service>
+
+        <!-- Open to all, but only the apps signed with the same key get an answer. -->
+        <provider
+            android:name=".CoreLink"
+            android:authorities="${applicationId}.core"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
 
         <service
             android:name=".update.UpdateWork"

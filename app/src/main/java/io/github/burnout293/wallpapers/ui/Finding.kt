@@ -13,6 +13,7 @@ enum class Topic(@param:StringRes val title: Int, @param:DrawableRes val glyph: 
     LOOK(R.string.look, R.drawable.ic_palette),
     TILES(R.string.tiles_title, R.drawable.ic_tiles),
     UPDATES(R.string.updates_title, R.drawable.ic_refresh),
+    BACKUP(R.string.backup_title, R.drawable.ic_backup),
     ABOUT(R.string.about_title, R.drawable.ic_info),
 }
 
@@ -41,6 +42,8 @@ private val SPOTS = listOf(
     ),
     Spot(Topic.UPDATES, R.string.updates_installed, listOf(R.string.updates_check), R.string.find_version),
     Spot(Topic.UPDATES, R.string.updates_news, words = R.string.find_news),
+    Spot(Topic.BACKUP, R.string.backup_title, listOf(R.string.backup_export, R.string.backup_restore), R.string.find_backup),
+    Spot(Topic.BACKUP, R.string.backup_inside, words = R.string.find_backup_inside),
     Spot(Topic.ABOUT, R.string.about_title, listOf(R.string.about_page), R.string.find_about),
     Spot(Topic.ABOUT, R.string.about_private_title, words = R.string.find_private),
     Spot(Topic.ABOUT, R.string.about_licences_title, words = R.string.find_licences),

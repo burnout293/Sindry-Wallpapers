@@ -41,7 +41,7 @@ class FindingTest {
         val places = mapOf(
             "seuil" to R.string.battery_title, "30" to R.string.fps_title, "favoris" to R.string.rotation_title, "double appui" to R.string.double_tap_title,
             "encre" to R.string.look, "volet" to R.string.tiles_title, "donnees mobiles" to R.string.updates_title, "verifier" to R.string.updates_installed,
-            "archivo" to R.string.about_licences_title, "samsung" to R.string.lock_help,
+            "archivo" to R.string.about_licences_title, "samsung" to R.string.lock_help, "exporter" to R.string.backup_title,
         )
         places.forEach { (asked, part) -> assertTrue(asked, search(asked).any { it.part == part }) }
         assertTrue(search("zzz").isEmpty())

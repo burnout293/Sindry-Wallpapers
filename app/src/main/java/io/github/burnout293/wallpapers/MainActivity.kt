@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         val app = application as WallpapersApp
         // After a rotation the intent is still there: do not import the same files again.
         if (savedInstanceState == null) follow(intent)
-        setContent { Studio(app.store, app.importer, app.tileSlots, app.updates, app.guard, route) { app.trimming = it } }
+        setContent { Studio(app.store, app.importer, app.tileSlots, app.updates, app.guard, app.backups, app.sharedLook, route) { app.trimming = it } }
     }
 
     override fun onNewIntent(intent: Intent) {
