@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.burnout293.wallpapers.R
 
 val MARGIN = 18.dp
 val HANDLE_WIDTH = 11.dp
@@ -126,6 +128,37 @@ fun <T> Choices(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit
     Modifier.fillMaxWidth().selectableGroup(),
     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
 ) { options.forEach { (value, text) -> Chip(text, value == chosen) { onChoose(value) } } }
+
+class Choice<T>(val value: T, val name: String, val hint: String)
+
+/** A few exclusive choices, each with what it does. */
+@Composable
+fun <T> RadioLines(choices: List<Choice<T>>, chosen: T, onChoose: (T) -> Unit) = Column(Modifier.fillMaxWidth().selectableGroup()) {
+    val look = LocalLook.current
+    choices.forEach { choice ->
+        val on = choice.value == chosen
+        Row(
+            Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton) { onChoose(choice.value) }.padding(vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(Modifier.padding(top = 1.dp).size(22.dp).border(if (on) 7.dp else 1.5.dp, if (on) look.accent else look.dim, CircleShape))
+            Column(Modifier.weight(1f)) {
+                Text(choice.name, style = if (on) Type.strong else Type.body)
+                Explanation(choice.hint)
+            }
+        }
+    }
+}
+
+/** What is true, or with [yes] false what is not. */
+@Composable
+fun Fact(text: String, yes: Boolean = true) {
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Glyph(if (yes) R.drawable.ic_check else R.drawable.ic_close, if (yes) null else stringResource(R.string.no_mark), size = 20.dp, tint = if (yes) Color.White else look.dim)
+        Text(text, Modifier.weight(1f), style = Type.small.copy(fontSize = Type.label.fontSize, lineHeight = Type.label.lineHeight), color = if (yes) Color.White else look.dim)
+    }
+}
 
 @Composable
 fun ListLine(

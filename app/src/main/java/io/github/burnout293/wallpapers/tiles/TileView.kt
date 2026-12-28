@@ -16,7 +16,7 @@ import io.github.burnout293.wallpapers.ui.titleOf
 import kotlin.math.roundToInt
 
 /** Places of the app a tile or a notification can lead to. */
-enum class Route { SET_WALLPAPER, LISTS, SOUND, SETTINGS, UPDATES }
+enum class Route { SET_WALLPAPER, LISTS, SOUND, BATTERY, UPDATES, TILES }
 
 /** Everything the tiles depend on. */
 data class Situation(
@@ -52,7 +52,7 @@ fun viewOf(action: TileAction, now: Situation): TileView {
         TileAction.FAVORITE -> TileView(if (active.favorite) Status.ON else Status.OFF, said(if (active.favorite) R.string.yes else R.string.no))
         TileAction.MOTION -> when {
             active.kind == Kind.IMAGE -> TileView(Status.UNAVAILABLE, said(R.string.tile_still))
-            !paceFor(now.library.settings, now.battery).moving -> TileView(Status.OFF, said(R.string.tile_battery), Route.SETTINGS)
+            !paceFor(now.library.settings, now.battery).moving -> TileView(Status.OFF, said(R.string.tile_battery), Route.BATTERY)
             now.paused -> TileView(Status.OFF, said(R.string.tile_frozen))
             else -> TileView(Status.ON, said(R.string.tile_moving))
         }
@@ -75,7 +75,8 @@ fun viewOf(action: TileAction, now: Situation): TileView {
 val TileAction.home: Route
     get() = when (this) {
         TileAction.SOUND -> Route.SOUND
-        TileAction.MOTION, TileAction.ECO, TileAction.NONE -> Route.SETTINGS
+        TileAction.MOTION, TileAction.ECO -> Route.BATTERY
+        TileAction.NONE -> Route.TILES
         else -> Route.LISTS
     }
 

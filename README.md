@@ -54,7 +54,7 @@ Ensuite, changer de fond dans l'application suffit : Android ne redemande rien.
 
 ## Tuiles rapides
 
-*Paramètres > Tuiles rapides* : touche une tuile pour choisir son action, son nom et son icône,
+*Réglages > Tuiles rapides* : touche une tuile pour choisir son action, son nom et son icône,
 puis **Ajouter**. Avant Android 13, c'est à la main : ouvre le volet, touche le crayon et glisse la
 tuile. Au départ : fond suivant, fond économe, son du fond, et une quatrième désactivée.
 
@@ -63,7 +63,7 @@ pas encore ajoutée garde son nom d'origine, même si tu l'as changée.
 
 ## Mises à jour
 
-*Paramètres > Mises à jour* propose trois comportements :
+*Réglages > Mises à jour* propose trois comportements :
 
 - **Prévenir** (au départ) : une fois par jour, l'application regarde la dernière version publiée ici
   et l'annonce par une notification.

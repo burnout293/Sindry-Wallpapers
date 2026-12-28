@@ -188,7 +188,12 @@ fun Studio(
         else if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
     }
 
-    fun openLists() {
+    val settingsPlace = rememberSaveable(saver = SettingsPlace.Saver) { SettingsPlace() }
+    // The lists were opened from the settings: going back leads there.
+    var listsFromSettings by rememberSaveable { mutableStateOf(false) }
+
+    fun openLists(fromSettings: Boolean = false) {
+        listsFromSettings = fromSettings
         shownList = library.rotation
         picking = false
         screen = Screen.LIBRARY
@@ -200,7 +205,17 @@ fun Studio(
         }
     }
 
-    var showUpdates by remember { mutableStateOf(false) }
+    fun leaveLibrary() {
+        screen = if (listsFromSettings) Screen.SETTINGS else Screen.STUDIO
+        listsFromSettings = false
+    }
+
+    fun openSettings(topic: Topic?) {
+        settingsPlace.start()
+        settingsPlace.open(topic)
+        screen = Screen.SETTINGS
+    }
+
     val wanted by route.collectAsStateWithLifecycle()
     LaunchedEffect(wanted) {
         val target = wanted ?: return@LaunchedEffect
@@ -213,11 +228,9 @@ fun Studio(
         when (target) {
             Route.SET_WALLPAPER -> if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper))
             Route.LISTS -> openLists()
-            Route.SETTINGS -> screen = Screen.SETTINGS
-            Route.UPDATES -> {
-                showUpdates = true
-                screen = Screen.SETTINGS
-            }
+            Route.BATTERY -> openSettings(Topic.BATTERY)
+            Route.UPDATES -> openSettings(Topic.UPDATES)
+            Route.TILES -> openSettings(Topic.TILES)
             Route.SOUND -> {
                 selectedId = library.active?.id
                 startOnSound = true
@@ -238,7 +251,8 @@ fun Studio(
         when {
             prompt != null -> prompt = null
             screen == Screen.LIBRARY && picking -> picking = false
-            screen != Screen.STUDIO -> screen = Screen.STUDIO
+            screen == Screen.LIBRARY -> leaveLibrary()
+            screen == Screen.SETTINGS -> if (!settingsPlace.back()) screen = Screen.STUDIO
             bare -> bare = false
             else -> tray = Tray.STRIP
         }
@@ -251,8 +265,9 @@ fun Studio(
     }
 
     val style = library.settings.look
-    val pictureColor by produceState<Int?>(null, style, selected?.id) {
-        value = if (style == LookStyle.WALLPAPER && selected != null && selected.kind != Kind.SCENE) withContext(Dispatchers.IO) { mainColorOf(store, selected) } else null
+    val pictureColor by produceState<Int?>(null, style, selected?.id, screen == Screen.SETTINGS) {
+        // The settings show what each style would do.
+        value = if ((style == LookStyle.WALLPAPER || screen == Screen.SETTINGS) && selected != null && selected.kind != Kind.SCENE) withContext(Dispatchers.IO) { mainColorOf(store, selected) } else null
     }
     // The colour of a scene is known at once: no flash of another one when the app opens.
     val mainColor = if (selected?.kind == Kind.SCENE) selected.adjustments.palette.a else pictureColor
@@ -279,8 +294,8 @@ fun Studio(
             AnimatedVisibility(!bare, Modifier.align(Alignment.TopEnd), enter = fadeIn(), exit = fadeOut()) {
                 TopButtons(
                     selected, onLeft = onSide, backdrop,
-                    onLibrary = { screen = Screen.LIBRARY; shownList = Library.ALL; picking = false },
-                    onSettings = { screen = Screen.SETTINGS },
+                    onLibrary = { screen = Screen.LIBRARY; shownList = Library.ALL; picking = false; listsFromSettings = false },
+                    onSettings = { openSettings(null) },
                     onMore = { prompt = Prompt.ACTIONS },
                 )
             }
@@ -344,21 +359,30 @@ fun Studio(
                     selectedId = it
                     screen = Screen.STUDIO
                 },
-                onBack = { if (picking) picking = false else screen = Screen.STUDIO },
+                onBack = { if (picking) picking = false else leaveLibrary() },
             )
         }
         AnimatedVisibility(screen == Screen.SETTINGS, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
-            SettingsPage(
-                library, addedTiles, updates, showUpdates, onUpdatesShown = { showUpdates = false }, store::changeSettings,
-                onRotation = { list -> store.change { it.copy(rotation = list) } },
-                onLists = ::openLists,
-                onTile = {
-                    tileSlot = it
-                    prompt = Prompt.TILE
-                },
-                onAddTile = ::addTile,
-                onBack = { screen = Screen.STUDIO },
-            )
+            SettingsPage(settingsPlace, { stateOf(it, library, addedTiles, updates) }, onBack = { screen = Screen.STUDIO }) { topic ->
+                when (topic) {
+                    Topic.BATTERY -> BatteryTopic(library.settings, store::changeSettings)
+                    Topic.ROTATION -> RotationTopic(
+                        library, onRotation = { list -> store.change { it.copy(rotation = list) } }, onLists = { openLists(fromSettings = true) }, store::changeSettings,
+                    )
+                    Topic.LOCK -> LockTopic(mainColor) { if (!SystemWallpaper.askToSet(context)) say(resources.getString(R.string.no_live_wallpaper)) }
+                    Topic.LOOK -> LookTopic(style, mainColor) { chosen -> store.changeSettings { it.copy(look = chosen) } }
+                    Topic.TILES -> TilesTopic(
+                        library.settings, addedTiles,
+                        onTile = {
+                            tileSlot = it
+                            prompt = Prompt.TILE
+                        },
+                        onAddTile = ::addTile,
+                    )
+                    Topic.UPDATES -> UpdatesTopic(updates)
+                    Topic.ABOUT -> AboutTopic(library)
+                }
+            }
         }
         SnackbarHost(
             messages,

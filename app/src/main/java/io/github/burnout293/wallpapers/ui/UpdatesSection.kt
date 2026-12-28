@@ -2,8 +2,6 @@ package io.github.burnout293.wallpapers.ui
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -45,7 +43,7 @@ import io.github.burnout293.wallpapers.update.Updates
 
 /** What to do of a new version, and the one that waits. */
 @Composable
-fun UpdatesSettings(updates: Updates) {
+fun UpdatesTopic(updates: Updates) {
     val context = LocalContext.current
     val now by updates.state.collectAsStateWithLifecycle()
     // Both can change in Android's settings, while this page waits behind.
@@ -66,71 +64,60 @@ fun UpdatesSettings(updates: Updates) {
         }
     }
 
-    Choices(
-        listOf(
-            UpdateMode.AUTO to stringResource(R.string.updates_auto),
-            UpdateMode.TELL to stringResource(R.string.updates_tell),
-            UpdateMode.OFF to stringResource(R.string.updates_off),
-        ),
-        now.mode,
-    ) { mode ->
-        updates.choose(mode)
-        if (mode != UpdateMode.OFF && !canNotify && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    Explanation(
-        stringResource(
-            when (now.mode) {
-                UpdateMode.AUTO -> if (Build.VERSION.SDK_INT >= 31) R.string.updates_auto_hint else R.string.updates_auto_hint_old
-                UpdateMode.TELL -> R.string.updates_tell_hint
-                UpdateMode.OFF -> R.string.updates_off_hint
-            },
-        ),
-        Modifier.padding(top = 8.dp),
-    )
-    if (now.mode == UpdateMode.AUTO) SwitchLine(stringResource(R.string.updates_mobile), now.mobile, updates::useMobile)
-    if (now.mode == UpdateMode.TELL && !canNotify) {
-        Text(stringResource(R.string.updates_silent), Modifier.padding(vertical = 8.dp), style = Type.small)
-        PillButton(stringResource(R.string.updates_allow_notices)) {
-            context.open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    TopicPart(null, stringResource(R.string.updates_explanation)) {
+        RadioLines(
+            listOf(
+                Choice(UpdateMode.AUTO, stringResource(R.string.updates_auto), stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.updates_auto_hint else R.string.updates_auto_hint_old)),
+                Choice(UpdateMode.TELL, stringResource(R.string.updates_tell), stringResource(R.string.updates_tell_hint)),
+                Choice(UpdateMode.OFF, stringResource(R.string.updates_off), stringResource(R.string.updates_off_hint)),
+            ),
+            now.mode,
+        ) { mode ->
+            updates.choose(mode)
+            if (mode != UpdateMode.OFF && !canNotify && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-    }
-    if (!canInstall && (wanted || now.mode == UpdateMode.AUTO)) {
-        Text(stringResource(R.string.updates_agreement), Modifier.padding(vertical = 8.dp), style = Type.small)
-        PillButton(stringResource(R.string.updates_agree), glyph = R.drawable.ic_settings) {
-            context.open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
-        }
-    }
-
-    val found = now.found
-    Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), Modifier.padding(top = 14.dp, bottom = 6.dp), style = Type.strong)
-    if (found != null) {
-        Text(stringResource(R.string.updates_found, found.version), Modifier.padding(bottom = 6.dp), style = Type.small)
-        if (found.notes.isNotEmpty()) Explanation(found.notes, Modifier.padding(bottom = 8.dp))
-    }
-    when (now.step) {
-        UpdateStep.NONE -> now.message
-        UpdateStep.CHECKING -> stringResource(R.string.updates_checking)
-        UpdateStep.LOADING -> stringResource(R.string.updates_loading, now.percent)
-        UpdateStep.INSTALLING -> stringResource(R.string.updates_installing)
-    }?.let { Text(it, Modifier.padding(bottom = 8.dp), style = Type.small) }
-    if (now.step == UpdateStep.NONE) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (found != null) {
-                PillButton(stringResource(R.string.updates_install, maxOf(1, (found.size + 500_000) / 1_000_000)), main = true) {
-                    if (canInstall) updates.installNow() else wanted = true
-                }
+        if (now.mode == UpdateMode.AUTO) SwitchLine(stringResource(R.string.updates_mobile), now.mobile, updates::useMobile)
+        if (now.mode == UpdateMode.TELL && !canNotify) {
+            Text(stringResource(R.string.updates_silent), Modifier.padding(vertical = 8.dp), style = Type.small)
+            PillButton(stringResource(R.string.updates_allow_notices)) {
+                context.open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
             }
-            PillButton(stringResource(R.string.updates_check), onClick = updates::checkNow)
+        }
+        if (!canInstall && (wanted || now.mode == UpdateMode.AUTO)) {
+            Text(stringResource(R.string.updates_agreement), Modifier.padding(vertical = 8.dp), style = Type.small)
+            PillButton(stringResource(R.string.updates_agree), glyph = R.drawable.ic_settings) {
+                context.open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
+            }
         }
     }
-}
 
-/** Some phones lack one of these pages: nothing happens there, the text above says what to look for. */
-private fun Context.open(page: Intent) {
-    try {
-        startActivity(page)
-    } catch (_: ActivityNotFoundException) {
+    TopicPart(R.string.updates_installed) {
+        val found = now.found
+        Text("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", Modifier.padding(bottom = 6.dp), style = Type.strong)
+        if (found != null) {
+            Text(stringResource(R.string.updates_found, found.version), Modifier.padding(bottom = 6.dp), style = Type.small)
+            if (found.notes.isNotEmpty()) Explanation(found.notes, Modifier.padding(bottom = 8.dp))
+        }
+        when (now.step) {
+            UpdateStep.NONE -> now.message
+            UpdateStep.CHECKING -> stringResource(R.string.updates_checking)
+            UpdateStep.LOADING -> stringResource(R.string.updates_loading, now.percent)
+            UpdateStep.INSTALLING -> stringResource(R.string.updates_installing)
+        }?.let { Text(it, Modifier.padding(bottom = 8.dp), style = Type.small) }
+        if (now.step == UpdateStep.NONE) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (found != null) {
+                    PillButton(stringResource(R.string.updates_install, maxOf(1, (found.size + 500_000) / 1_000_000)), main = true) {
+                        if (canInstall) updates.installNow() else wanted = true
+                    }
+                }
+                PillButton(stringResource(R.string.updates_check), glyph = R.drawable.ic_refresh, onClick = updates::checkNow)
+            }
+        }
     }
+
+    val news = BuildConfig.NEWS.lines().map { it.removePrefix("-").trim() }.filter { it.isNotEmpty() }
+    if (news.isNotEmpty()) TopicPart(R.string.updates_news) { news.forEach { Fact(it) } }
 }
 
 @Composable

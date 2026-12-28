@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
                 val tile = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_COMPONENT_NAME, ComponentName::class.java)
                 val slot = TileSlots.slotOf(tile)
                 val settings = (application as WallpapersApp).store.library.value.settings
-                route.value = if (slot == null) Route.SETTINGS else settings.tile(slot).action.home
+                route.value = if (slot == null) Route.TILES else settings.tile(slot).action.home
             }
         }
     }

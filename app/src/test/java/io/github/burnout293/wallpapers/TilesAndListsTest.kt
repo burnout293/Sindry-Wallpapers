@@ -119,7 +119,7 @@ class TileTest {
         assertEquals(Status.ON, view(TileAction.MOTION).status)
         assertNull(view(TileAction.MOTION, paused = true).opens)
         assertEquals(Status.OFF, view(TileAction.MOTION, paused = true).status)
-        assertEquals(Route.SETTINGS, view(TileAction.MOTION, battery = Battery(5)).opens)
+        assertEquals(Route.BATTERY, view(TileAction.MOTION, battery = Battery(5)).opens)
     }
 
     @Test fun `a press that cannot act leads somewhere`() {

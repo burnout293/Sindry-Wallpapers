@@ -10,7 +10,7 @@
     <string name="adjust">Régler</string>
     <string name="add">Ajouter</string>
     <string name="library">Bibliothèque</string>
-    <string name="settings">Paramètres</string>
+    <string name="settings">Réglages</string>
     <string name="more_actions">Autres actions</string>
     <string name="back">Retour</string>
     <string name="close">Fermer</string>
@@ -157,11 +157,54 @@
     <string name="yes">Oui</string>
     <string name="no">Non</string>
 
-    <!-- Settings -->
+    <!-- Settings: the pages, then what each one holds -->
+    <string name="settings_app">L’appli</string>
+    <string name="topic_battery">Batterie et fluidité</string>
+    <string name="topic_battery_state">%1$s, %2$s sous %3$d %%</string>
+    <string name="topic_rotation">Changer de fond</string>
+    <string name="topic_rotation_state">%1$s, double appui : %2$s</string>
+    <string name="double_tap_next_state">fond suivant</string>
+    <string name="double_tap_pause_state">pause</string>
+    <string name="double_tap_nothing_state">rien</string>
+    <string name="topic_lock_state">Choisi par Android</string>
+    <string name="topic_tiles_none">Aucune dans ton volet</string>
+    <plurals name="topic_tiles_state">
+        <item quantity="one">%1$d dans ton volet</item>
+        <item quantity="many">%1$d dans ton volet</item>
+        <item quantity="other">%1$d dans ton volet</item>
+    </plurals>
+    <string name="topic_updates_state">%1$s, version %2$s</string>
+    <string name="topic_updates_found">%1$s, version %2$s disponible</string>
+
+    <string name="find">Chercher un réglage</string>
+    <string name="find_close">Fermer la recherche</string>
+    <string name="find_clear">Effacer</string>
+    <string name="find_whole">Toute la page</string>
+    <string name="find_inside">%1$s, %2$s</string>
+    <string name="find_nothing">Aucun réglage avec ce mot. Essaie par exemple «&#160;batterie&#160;», «&#160;favoris&#160;» ou «&#160;volet&#160;».</string>
+    <!-- Words the search knows, never shown -->
+    <string name="find_battery">économie d’énergie pourcentage arrêter mettre en pause autonomie charge</string>
+    <string name="find_fps">fps 15 30 60 images par seconde i/s saccadé fluide économe</string>
+    <string name="find_rotation">playlist favoris tous les fonds liste défiler suivant</string>
+    <string name="find_double_tap">geste toucher deux fois écran s’éteint icône</string>
+    <string name="find_lock">verrouillé mettre le fond en place android</string>
+    <string name="find_lock_help">marque Samsung seulement l’accueil</string>
+    <string name="find_look">style thème couleur flou jaune bleu nuit</string>
+    <string name="find_tiles">volet raccourci bouton crayon ajouter wi-fi</string>
+    <string name="find_updates">wi-fi une fois par jour github installer notification accord</string>
+    <string name="find_version">numéro nouvelle version installer télécharger</string>
+    <string name="find_news">notes changements</string>
+    <string name="find_about">place stockage taille mégaoctets version</string>
+    <string name="find_private">compte publicité internet mesure données</string>
+    <string name="find_licences">lucide archivo androidx media3 kotlin glide</string>
+
     <string name="look">Apparence</string>
     <string name="style_glass">Verre flouté</string>
     <string name="style_ink">Encre</string>
     <string name="style_wallpaper">Couleurs du fond</string>
+    <string name="style_glass_hint">Ton fond se voit, flouté, derrière les panneaux et les boutons.</string>
+    <string name="style_ink_hint">Un bleu nuit uni. Tes choix ressortent en jaune.</string>
+    <string name="style_wallpaper_hint">Des teintes tirées du fond choisi. Elles changent avec lui.</string>
     <string name="battery_title">Quand la batterie est faible</string>
     <string name="battery_explanation">S’applique sous le seuil choisi, ou dès que l’économie d’énergie est active.</string>
     <string name="battery_freeze">Figer l’image</string>
@@ -169,9 +212,12 @@
     <string name="battery_slow">Ralentir</string>
     <string name="battery_slow_hint">15 images par seconde.</string>
     <string name="battery_ignore">Ne rien changer</string>
+    <string name="battery_ignore_hint">Le fond garde sa fluidité jusqu’au bout.</string>
     <string name="battery_threshold">Seuil</string>
     <string name="fps_title">Fluidité</string>
-    <string name="fps_explanation">Moins d’images par seconde économise la batterie.</string>
+    <string name="fps_15">Le plus économe. C’est aussi ce que règle la tuile «&#160;Fond économe&#160;».</string>
+    <string name="fps_30">L’équilibre entre fluidité et batterie.</string>
+    <string name="fps_60">Le plus fluide, et le plus gourmand.</string>
     <string name="fps_value">%1$d images/s</string>
     <string name="double_tap_title">Double appui sur l’écran d’accueil</string>
     <string name="double_tap_next">Passer au fond suivant</string>
@@ -179,11 +225,24 @@
     <string name="double_tap_nothing">Ne rien faire</string>
     <string name="double_tap_hint">Appuie sur un endroit sans icône. Si ton téléphone éteint l’écran au double appui, désactive ce geste dans ses réglages d’écran d’accueil.</string>
     <string name="lock_title">Écran de verrouillage</string>
-    <string name="lock_explanation">C’est Android qui propose « Accueil » ou « Accueil et verrouillage » au moment de mettre le fond. Certaines marques n’autorisent que l’accueil.</string>
+    <string name="lock_explanation">C’est Android qui te laisse choisir «&#160;Accueil&#160;» ou «&#160;Accueil et verrouillage&#160;», au moment de mettre le fond.</string>
+    <string name="lock_home">Accueil</string>
+    <string name="lock_lock">Verrouillage</string>
+    <string name="lock_set">Mettre le fond</string>
+    <string name="lock_help">Si l’écran de verrouillage ne change pas</string>
+    <string name="lock_help_both">Touche «&#160;Mettre le fond&#160;», puis choisis «&#160;Accueil et verrouillage&#160;»</string>
+    <string name="lock_help_brands">Certaines marques n’autorisent que l’accueil : l’appli n’y peut rien</string>
+    <string name="tiles_preview_hint">En pointillé : pas encore ajoutée.</string>
+    <string name="tiles_use">Dans le volet</string>
+    <string name="tiles_use_tap">Un appui : l’action choisie, tout de suite</string>
+    <string name="tiles_use_long">Un appui long : l’écran de l’appli qui correspond à la tuile</string>
+    <string name="tiles_use_place">Elles agissent quand un fond de Sindry Wallpapers est en place. Sinon, elles ouvrent la page pour le mettre</string>
+    <string name="panel_wifi">Wi-Fi</string>
+    <string name="panel_bluetooth">Bluetooth</string>
+    <string name="panel_torch">Lampe torche</string>
     <string name="about_title">À propos</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_storage">Fonds importés : %1$s</string>
-    <string name="about_private">Aucun compte, aucune publicité, aucune mesure d’audience. Internet ne sert qu’à télécharger les liens que tu colles et à chercher les nouvelles versions sur GitHub.</string>
 
     <string name="updates_title">Mises à jour</string>
     <string name="updates_explanation">Les nouvelles versions viennent de la page de Sindry Wallpapers sur GitHub.</string>
@@ -211,5 +270,15 @@
     <string name="lost_notice">Touche ici pour le remettre.</string>
     <string name="lost_explanation">Il a mis trop de temps à revenir, et toi seul peux le remettre. Ta liste et tes réglages n’ont pas bougé.</string>
     <string name="lost_back">Remettre mon fond</string>
-    <string name="about_licences">Composants : AndroidX et Media3 (Apache 2.0), Kotlin (Apache 2.0), décodeur GIF de Glide (MIT, Apache 2.0), icônes Lucide (ISC), police Archivo (OFL 1.1).</string>
+    <string name="about_page">Page sur GitHub</string>
+    <string name="about_page_hint">Code, versions et nouveautés</string>
+    <string name="about_private_title">Vie privée</string>
+    <string name="about_private_count">Aucun compte, aucune publicité, aucune mesure d’audience</string>
+    <string name="about_private_files">Tes fonds restent sur ton téléphone</string>
+    <string name="about_private_web">Internet ne sert qu’à télécharger les liens que tu colles et à chercher les nouvelles versions sur GitHub</string>
+    <string name="about_licences_title">Composants et licences</string>
+    <string name="updates_installed">Version installée</string>
+    <string name="updates_news">Nouveautés de cette version</string>
+    <string name="no_mark">Non :</string>
+    <string name="about_licences">AndroidX et Media3 (Apache 2.0), Kotlin (Apache 2.0), décodeur GIF de Glide (MIT, Apache 2.0), icônes Lucide (ISC), police Archivo (OFL 1.1).</string>
 </resources>
